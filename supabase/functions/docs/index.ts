@@ -11,14 +11,83 @@ const BUCKET = "materials";
 // Starts the page-image generator (GitHub Actions "derive-materials", docs/derived-pages.md) right after an upload.
 // Its 30-minute schedule is only a fallback: GitHub ran it every 7–9 hours, so new textbooks stayed on the slow device
 // renderer for most of a day. One run handles every pending material, so a dispatch never needs a material id.
+// Auth: a GitHub App (GH_APP_ID / GH_APP_INSTALLATION_ID / GH_APP_PRIVATE_KEY) signs a 9-minute JWT and exchanges it for a
+// 1-hour installation token on every call, so nothing here expires or needs renewing. The old fine-grained PAT
+// (GH_DISPATCH_TOKEN) is only a fallback and can be deleted once the App path is confirmed.
+const GH_APP_ID = (Deno.env.get("GH_APP_ID") ?? "").trim();
+const GH_APP_INSTALLATION_ID = (Deno.env.get("GH_APP_INSTALLATION_ID") ?? "").trim();
+const GH_APP_PRIVATE_KEY = Deno.env.get("GH_APP_PRIVATE_KEY") ?? "";
 const GH_DISPATCH_TOKEN = Deno.env.get("GH_DISPATCH_TOKEN") ?? "";
+const GH_APP_READY = !!(GH_APP_ID && GH_APP_INSTALLATION_ID && GH_APP_PRIVATE_KEY);
+const DERIVE_WORKFLOW = "https://api.github.com/repos/nathankim6/orun-note/actions/workflows/derive-materials.yml/dispatches";
+
+const ghB64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const ghB64urlJson = (value: unknown) => ghB64url(new TextEncoder().encode(JSON.stringify(value)));
+/** PEM (PKCS#8 or PKCS#1) or bare base64 -> DER bytes. Env values may keep the newlines as literal "\\n". */
+function pemToDer(pem: string): { der: Uint8Array; pkcs1: boolean } {
+  const text = pem.replace(/\\n/g, "\n");
+  const pkcs1 = /-----BEGIN RSA PRIVATE KEY-----/.test(text);
+  const b64 = text.replace(/-----[A-Z ]+-----/g, "").replace(/\s+/g, "");
+  const raw = atob(b64);
+  const der = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) der[i] = raw.charCodeAt(i);
+  return { der, pkcs1 };
+}
+function derWrap(tag: number, content: Uint8Array): Uint8Array {
+  const len = content.length; const head = len < 0x80 ? [tag, len] : len < 0x100 ? [tag, 0x81, len] : [tag, 0x82, len >> 8, len & 0xff];
+  const out = new Uint8Array(head.length + len); out.set(head, 0); out.set(content, head.length); return out;
+}
+/** PKCS#1 RSAPrivateKey -> PKCS#8 PrivateKeyInfo (Web Crypto only imports PKCS#8). */
+function pkcs1ToPkcs8(pkcs1: Uint8Array): Uint8Array {
+  const version = new Uint8Array([0x02, 0x01, 0x00]);
+  const rsaAlg = new Uint8Array([0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00]);
+  const body = new Uint8Array(version.length + rsaAlg.length); body.set(version, 0); body.set(rsaAlg, version.length);
+  const inner = new Uint8Array(body.length + derWrap(0x04, pkcs1).length); inner.set(body, 0); inner.set(derWrap(0x04, pkcs1), body.length);
+  return derWrap(0x30, inner);
+}
+let appSigningKey: CryptoKey | null = null;
+async function ghAppKey(): Promise<CryptoKey> {
+  if (appSigningKey) return appSigningKey;
+  const { der, pkcs1 } = pemToDer(GH_APP_PRIVATE_KEY);
+  appSigningKey = await crypto.subtle.importKey("pkcs8", pkcs1 ? pkcs1ToPkcs8(der) : der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  return appSigningKey;
+}
+/** GitHub App JWT: RS256, iat backdated 60s for clock skew, exp 9 minutes (GitHub allows 10). */
+async function ghAppJwt(): Promise<string> {
+  const now = Math.floor(Date.now() / 1000);
+  const head = ghB64urlJson({ alg: "RS256", typ: "JWT" });
+  const body = ghB64urlJson({ iat: now - 60, exp: now + 540, iss: GH_APP_ID });
+  const signature = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", await ghAppKey(), new TextEncoder().encode(`${head}.${body}`)));
+  return `${head}.${body}.${ghB64url(signature)}`;
+}
+let cachedInstallationToken = { token: "", expiresAt: 0 };
+/** 1-hour installation token, reused until 5 minutes before it expires. */
+async function ghInstallationToken(): Promise<string> {
+  if (cachedInstallationToken.token && Date.now() < cachedInstallationToken.expiresAt) return cachedInstallationToken.token;
+  const r = await fetch(`https://api.github.com/app/installations/${GH_APP_INSTALLATION_ID}/access_tokens`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${await ghAppJwt()}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "orun-note-docs" },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (r.status !== 201) throw new Error(`installation token HTTP ${r.status}`);
+  const data = await r.json();
+  cachedInstallationToken = { token: data.token, expiresAt: Date.now() + 55 * 60_000 };
+  return data.token;
+}
 let lastDeriveDispatch = 0;
 async function dispatchDerive(force = false): Promise<{ ok: boolean; status?: number; skipped?: string }> {
-  if (!GH_DISPATCH_TOKEN) return { ok: false, skipped: "no-token" };
   if (!force && Date.now() - lastDeriveDispatch < 20_000) return { ok: true, skipped: "recent" }; // a burst of uploads: one run covers them all
+  if (!GH_APP_READY && !GH_DISPATCH_TOKEN) return { ok: false, skipped: "no-token" };
+  let token = "";
+  if (GH_APP_READY) {
+    try { token = await ghInstallationToken(); }
+    catch (e) { console.error("GitHub App token failed:", e instanceof Error ? e.message : String(e)); }
+  }
+  if (!token) token = GH_DISPATCH_TOKEN; // legacy PAT fallback (delete the secret once the App path works)
+  if (!token) return { ok: false, skipped: "app-error" };
   lastDeriveDispatch = Date.now();
   try {
-    const r = await fetch("https://api.github.com/repos/nathankim6/orun-note/actions/workflows/derive-materials.yml/dispatches", { method: "POST", headers: { Authorization: `Bearer ${GH_DISPATCH_TOKEN}`, Accept: "application/vnd.github+json", "Content-Type": "application/json", "User-Agent": "orun-note-docs" }, body: JSON.stringify({ ref: "main", inputs: { only: "", force: false } }), signal: AbortSignal.timeout(8000) });
+    const r = await fetch(DERIVE_WORKFLOW, { method: "POST", headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "Content-Type": "application/json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "orun-note-docs" }, body: JSON.stringify({ ref: "main", inputs: { only: "", force: false } }), signal: AbortSignal.timeout(8000) });
     return { ok: r.status === 204, status: r.status };
   } catch { return { ok: false, status: 0 }; }
 }
