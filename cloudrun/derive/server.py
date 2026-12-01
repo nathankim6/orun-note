@@ -11,8 +11,8 @@ GitHub Actions `derive-materials.yml`(scripts/derived/generate.py)을 그대로 
                         (없으면 환경변수 ORUN_ADMIN_CODE 사용)
                   본문(선택): {"only": "<materialId>", "force": true, "dry": true, "noZoom": true, "workers": 4}
 
-동시 실행은 1개로 제한한다(이미 돌고 있으면 202 busy). 한 번 실행이 모든 대기 교재를 처리하므로
-업로드가 몰려도 호출 한 번이면 충분하다.
+동시 실행은 1개로 제한한다. 이미 돌고 있을 때 들어온 요청은 버리지 않고 "한 번 더" 예약한다
+(변환은 시작 시점에 대기 중인 교재를 모두 처리하므로, 업로드가 몰려도 호출 한 번이면 충분하다).
 """
 
 import json
@@ -29,9 +29,10 @@ ADMIN_CODE = os.environ.get("ORUN_ADMIN_CODE", "")
 PORT = int(os.environ.get("PORT", "8080"))
 TIMEOUT = int(os.environ.get("DERIVE_TIMEOUT", "3300"))  # Cloud Run 요청 제한 60분보다 짧게
 WORKERS = int(os.environ.get("DERIVE_WORKERS", "0")) or max(1, os.cpu_count() or 2)
+MAX_PENDING = 2  # 실행 중에 들어온 요청을 이만큼만 이어서 처리한다(연속 업로드 폭주 대비)
 
 _lock = threading.Lock()
-_state = {"running": False, "startedAt": None, "last": None}
+_state = {"running": False, "startedAt": None, "last": None, "pending": 0, "pendingArgs": None}
 
 
 def _run(payload: dict, admin_code: str) -> dict:
@@ -59,6 +60,30 @@ def _run(payload: dict, admin_code: str) -> dict:
     }
 
 
+def _execute(payload: dict, admin_code: str) -> dict:
+    _state["running"] = True
+    _state["startedAt"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    try:
+        print(f"derive start only={payload.get('only')!r} force={payload.get('force')} dry={payload.get('dry')}", flush=True)
+        result = _run(payload, admin_code)
+    except subprocess.TimeoutExpired:
+        result = {"ok": False, "error": "timeout", "seconds": TIMEOUT, "log": ""}
+    _state["last"] = {k: v for k, v in result.items() if k != "log"} | {"at": _state["startedAt"]}
+    print(f"derive done ok={result['ok']} {result.get('seconds')}s rc={result.get('returncode')}", flush=True)
+    print(result.get("log", ""), flush=True)
+    _state["running"] = False
+    return result
+
+
+def _drain(admin_code: str) -> None:
+    """실행 중에 들어온 요청을 이어서 처리한다(잠금 없이 단일 스레드에서만 호출)."""
+    while _state["pending"] > 0:
+        _state["pending"] -= 1
+        payload = _state["pendingArgs"] or {}
+        print("derive queued run", flush=True)
+        _execute(payload, admin_code)
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "orun-derive/1"
 
@@ -73,12 +98,10 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass  # 호출자(Edge Function)가 먼저 끊어도 변환은 끝까지 진행한다
 
-    def _status(self) -> dict:
-        return {"ok": True, "running": _state["running"], "startedAt": _state["startedAt"], "last": _state["last"], "workers": WORKERS}
-
     def do_GET(self) -> None:
         if self.path.rstrip("/") in ("", "/healthz", "/status"):
-            return self._send(200, self._status())
+            return self._send(200, {"ok": True, "running": _state["running"], "startedAt": _state["startedAt"],
+                                    "last": _state["last"], "pending": _state["pending"], "workers": WORKERS})
         return self._send(404, {"ok": False, "error": "not found"})
 
     def do_POST(self) -> None:
@@ -95,26 +118,16 @@ class Handler(BaseHTTPRequestHandler):
         except json.JSONDecodeError:
             return self._send(400, {"ok": False, "error": "bad json"})
         if not _lock.acquire(blocking=False):
-            return self._send(202, {**_state_public(), "busy": True})
+            if _state["pending"] < MAX_PENDING:
+                _state["pending"] += 1
+                _state["pendingArgs"] = payload
+            return self._send(202, {"ok": True, "busy": True, "queued": _state["pending"]})
         try:
-            _state["running"] = True
-            _state["startedAt"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-            print(f"derive start only={payload.get('only')!r} force={payload.get('force')} dry={payload.get('dry')}", flush=True)
-            result = _run(payload, admin_code)
-            _state["last"] = {k: v for k, v in result.items() if k != "log"} | {"at": _state["startedAt"]}
-            print(f"derive done ok={result['ok']} {result['seconds']}s rc={result['returncode']}", flush=True)
-            print(result["log"], flush=True)
+            result = _execute(payload, admin_code)
+            _drain(admin_code)
             return self._send(200 if result["ok"] else 500, result)
-        except subprocess.TimeoutExpired:
-            _state["last"] = {"ok": False, "error": "timeout", "at": _state["startedAt"]}
-            return self._send(504, {"ok": False, "error": "timeout", "seconds": TIMEOUT})
         finally:
-            _state["running"] = False
             _lock.release()
-
-
-def _state_public() -> dict:
-    return {"ok": True, "running": _state["running"], "last": _state["last"]}
 
 
 def main() -> None:

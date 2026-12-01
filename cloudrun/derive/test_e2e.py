@@ -13,7 +13,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-PDF = Path("/workspace/downloads/주민등록초본_김성진.pdf")
+PDF = Path("<PDF 경로>")
 UPLOADS = {}
 DONE = {}
 PORT = 8799
