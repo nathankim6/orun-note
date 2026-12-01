@@ -100,12 +100,16 @@ const nfc = (v: unknown) => String(v ?? '').normalize('NFC');
 const normEmail = (e: unknown) => String(e ?? "").trim().toLowerCase();
 
 // ---- orunhomework.com (live roster) ----
-async function hw(path: string) {
+// students / access_codes are protected by RLS since 2026-12-01: the row set is chosen by the access code sent in
+// `x-orun-code`. A student's own code reaches only that student's rows; the ADMIN_CODE (function secret) covers the roster.
+async function hw(path: string, code?: string) {
   if (!HW_URL || !HW_KEY) throw new Error("숙제 서버 연동 설정(HW_URL/HW_KEY)이 없습니다");
   // 데이터는 orunhomework 스키마에 있다. PostgREST는 Accept-Profile(읽기)/Content-Profile(쓰기)로 스키마를 고른다.
   const headers: Record<string, string> = { apikey: HW_KEY, "Accept-Profile": HW_SCHEMA };
   // 새 publishable/secret 키(sb_...)는 JWT가 아니므로 Authorization에 넣지 않는다.
   if (!/^sb_(publishable|secret)_/.test(HW_KEY)) headers.Authorization = `Bearer ${HW_KEY}`;
+  const ctxCode = String(code ?? ADMIN_CODE).trim();
+  if (ctxCode) headers["x-orun-code"] = ctxCode;
   const r = await fetch(`${HW_URL}/rest/v1/${path}`, { headers });
   if (!r.ok) throw new Error(`숙제 서버 응답 오류 ${r.status}`);
   return r.json();
@@ -114,8 +118,8 @@ type HwStudent = { id: string; name: string; code: string; code_active: boolean;
 const STUDENT_SELECT = "id,name,grade_id,access_code_id,access_codes:access_code_id(code,is_active),grades:grade_id(id,name,school_id,schools:school_id(id,name))";
 function shapeStudent(s: any): HwStudent { return { id: s.id, name: s.name ?? "", code: s.access_codes?.code ?? "", code_active: !!s.access_codes?.is_active, grade_id: s.grades?.id ?? s.grade_id ?? null, grade_name: s.grades?.name ?? "", school_id: s.grades?.schools?.id ?? s.grades?.school_id ?? null, school_name: s.grades?.schools?.name ?? "" }; }
 async function hwStudentByCode(code: string): Promise<HwStudent | null> {
-  const codes = await hw(`access_codes?select=id,code,is_active&code=eq.${encodeURIComponent(code)}&limit=1`); if (!codes.length) return null;
-  const rows = await hw(`students?select=${encodeURIComponent(STUDENT_SELECT)}&access_code_id=eq.${codes[0].id}&limit=1`); if (!rows.length) return null;
+  const codes = await hw(`access_codes?select=id,code,is_active&code=eq.${encodeURIComponent(code)}&limit=1`, code); if (!codes.length) return null;
+  const rows = await hw(`students?select=${encodeURIComponent(STUDENT_SELECT)}&access_code_id=eq.${codes[0].id}&limit=1`, code); if (!rows.length) return null;
   return shapeStudent(rows[0]);
 }
 async function hwStudentById(id: string): Promise<HwStudent | null> {
@@ -370,9 +374,9 @@ Deno.serve(async (req) => {
       // 홈워크 tab: the exact login entry orunhomework.com keeps in localStorage ("homework_auth_session") for the linked student code
       case "homework.session": {
         if (who.role !== "student") return json({ ok: true, session: null });
-        const codes = await hw(`access_codes?select=id,code,name,is_admin,role,is_active&code=eq.${encodeURIComponent(who.student.code)}&limit=1`);
+        const codes = await hw(`access_codes?select=id,code,name,is_admin,role,is_active&code=eq.${encodeURIComponent(who.student.code)}&limit=1`, who.student.code);
         const ac = codes[0]; if (!ac || !ac.is_active) return fail("숙제 시스템 학생 코드가 비활성화되었습니다", 403);
-        const st = (await hw(`students?select=${encodeURIComponent("id,grade:grade_id(name,school:school_id(name))")}&access_code_id=eq.${ac.id}&limit=1`))[0];
+        const st = (await hw(`students?select=${encodeURIComponent("id,grade:grade_id(name,school:school_id(name))")}&access_code_id=eq.${ac.id}&limit=1`, who.student.code))[0];
         return json({ ok: true, session: { code: ac.code, name: ac.name, isAdmin: !!ac.is_admin, role: ac.role, accessCodeId: ac.id, studentId: st?.id, schoolName: st?.grade?.school?.name, gradeName: st?.grade?.name } });
       }
       // 보강영상 list: videos linked to the passages of the student's homework (admins see every video group)
