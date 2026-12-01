@@ -5,6 +5,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const ADMIN_CODE = Deno.env.get("ADMIN_CODE") ?? "";
 const HW_URL = Deno.env.get("HW_URL") ?? ""; const HW_KEY = Deno.env.get("HW_KEY") ?? "";
+const HW_SCHEMA = Deno.env.get("HW_SCHEMA") ?? "orunhomework";
 const supa = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const BUCKET = "materials";
 // Starts the page-image generator (GitHub Actions "derive-materials", docs/derived-pages.md) right after an upload.
@@ -32,7 +33,11 @@ const normEmail = (e: unknown) => String(e ?? "").trim().toLowerCase();
 // ---- orunhomework.com (live roster) ----
 async function hw(path: string) {
   if (!HW_URL || !HW_KEY) throw new Error("숙제 서버 연동 설정(HW_URL/HW_KEY)이 없습니다");
-  const r = await fetch(`${HW_URL}/rest/v1/${path}`, { headers: { apikey: HW_KEY, Authorization: `Bearer ${HW_KEY}` } });
+  // 데이터는 orunhomework 스키마에 있다. PostgREST는 Accept-Profile(읽기)/Content-Profile(쓰기)로 스키마를 고른다.
+  const headers: Record<string, string> = { apikey: HW_KEY, "Accept-Profile": HW_SCHEMA };
+  // 새 publishable/secret 키(sb_...)는 JWT가 아니므로 Authorization에 넣지 않는다.
+  if (!/^sb_(publishable|secret)_/.test(HW_KEY)) headers.Authorization = `Bearer ${HW_KEY}`;
+  const r = await fetch(`${HW_URL}/rest/v1/${path}`, { headers });
   if (!r.ok) throw new Error(`숙제 서버 응답 오류 ${r.status}`);
   return r.json();
 }
