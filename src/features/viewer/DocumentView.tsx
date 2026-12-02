@@ -106,7 +106,6 @@ export const DocumentView = forwardRef<DocHandle, Props>(function DocumentView({
     return { minX, maxX, minY, maxY };
   }, [L, W, H]);
   const clamp = (v: number, a: number, b: number) => { 'worklet'; return Math.min(b, Math.max(a, v)); };
-  const rubber = (v: number, a: number, b: number) => { 'worklet'; return v < a ? a - (a - v) * 0.35 : v > b ? b + (v - b) * 0.35 : v; };
 
   // ---------- JS-side callbacks ----------
   const computeTilesRef = useRef<() => void>(() => {});

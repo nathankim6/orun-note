@@ -1,4 +1,3 @@
-import React from 'react';
 import Svg, { Path } from 'react-native-svg';
 
 // 옳은영어 (ORUN ACADEMY) lighthouse-and-book mark, traced from the official logo

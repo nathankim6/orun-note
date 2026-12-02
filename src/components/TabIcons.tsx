@@ -1,8 +1,7 @@
-import React from 'react';
-import Svg, { Defs, LinearGradient, Stop, Rect, Path, Circle } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Stop, Rect, Path } from 'react-native-svg';
 
 /**
- * Main menu icons (내 교재 / 홈워크 / 설정 / 관리자), drawn in code like the toolbar's ColorIcons.
+ * Main menu icons (내 교재 / 홈워크 / 설정 / 관리자), drawn in code like the toolbar's tool art.
  * Selected: an iOS-style rounded square filled with the menu's colour gradient, white symbol, soft top sheen.
  * Not selected: the same square as a pale tint with the symbol in the menu colour.
  */

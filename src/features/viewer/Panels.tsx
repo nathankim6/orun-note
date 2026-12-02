@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View, ScrollView, Pressable, Text, TextInput, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/theme';
@@ -60,7 +60,7 @@ function PagesGrid({ doc, uri, pageIndex, onGoto, onToggleBookmark, width, onlyB
   );
 }
 
-function OutlineList({ doc, uri, pageIndex, onGoto }: Common) {
+function OutlineList({ uri, pageIndex, onGoto }: Common) {
   const { colors } = useTheme(); const [items, setItems] = useState<PdfOutlineItem[] | null>(null);
   useEffect(() => { if (!uri) return; PdfRenderer.getOutline(uri).then(setItems); }, [uri]);
   if (items === null) return <ActivityIndicator style={{ marginTop: 20 }} color={colors.primary} />;

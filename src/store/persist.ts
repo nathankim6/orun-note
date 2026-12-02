@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createJSONStorage, persist, PersistOptions } from 'zustand/middleware';
+import { createJSONStorage, PersistOptions } from 'zustand/middleware';
 export const storage = createJSONStorage(() => AsyncStorage);
 export function persistOpts<T>(name: string, partialize?: (s: T) => Partial<T>): PersistOptions<T, Partial<T>> {
   return { name: `paperly:${name}`, storage: storage as any, partialize: partialize ?? ((s) => s as Partial<T>) } as PersistOptions<T, Partial<T>>;

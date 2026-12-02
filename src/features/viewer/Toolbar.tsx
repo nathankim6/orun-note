@@ -1,18 +1,17 @@
 import { rotatedSliderX } from './stylusDialGeometry';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Pressable, Text, ScrollView, StyleSheet, Image, useWindowDimensions } from 'react-native';
-import { Gesture, GestureDetector, ScrollView as GHScrollView } from 'react-native-gesture-handler';
+import { View, Pressable, Text, ScrollView, StyleSheet, Image } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme, useContentSize } from '@/theme';
 import { Tool, ShapeKind } from '@/data/types';
 import { ToolConfig } from './ink';
-import { Row, Muted, Toggle, Button, Dialog } from '@/components/ui';
+import { Row, Toggle, Dialog } from '@/components/ui';
 import { useSettingsStore } from '@/store/settings';
-import Svg, { G, Path, Defs, Pattern, Circle } from 'react-native-svg';
+import Svg, { G, Path } from 'react-native-svg';
 import { GradientPalette } from './GradientPalette';
 import { penOutline } from './ink';
 import { PencilStroke } from './PencilInk';
-import { ColorIcon, ColorIconName } from '@/components/ColorIcons';
 import { OrunTitle, ORUN_TITLE_RATIO } from '@/components/OrunTitle';
 import { OrunMark, ORUN_MARK_RATIO } from '@/components/OrunMark';
 const TITLE_H = 22; const MARK_H = 30; const MARK_GAP = 10;
@@ -62,13 +61,13 @@ const SHAPES: { k: ShapeKind; icon: any; label: string }[] = [{ k: 'line', icon:
 const RANGE: Record<string, { min: number; max: number }> = { pen: { min: 0.5, max: 12 }, pencil: { min: 0.5, max: 12 }, highlighter: { min: 6, max: 40 }, eraser: { min: 2, max: 40 }, vectorEraser: { min: 2, max: 40 }, shape: { min: 0.5, max: 12 }, text: { min: 8, max: 48 } };
 
 type Panel = null | 'pen' | 'highlighter' | 'color' | 'shape' | 'eraser' | 'text' | 'snap' | 'lasso';
-type Props = { /** summons the translucent pen palette; the pen tool button is its only on-screen caller */ onStylusDial?: (point?: { x?: number; y?: number }) => void; cfg: ToolConfig; onCfg: (p: Partial<ToolConfig>) => void; onCfgReplace?: (c: ToolConfig) => void; onUndo: () => void; onRedo: () => void; canUndo: boolean; canRedo: boolean; onClear: () => void; onClearAll?: () => void; onBack: () => void; onMore?: () => void; onInsertImage?: () => void; onSubDoc?: () => void; onVideos?: () => void; readOnly?: boolean; recentColors: string[]; zoomPad?: boolean; onZoomPad?: () => void; locked?: boolean; onLock?: () => void; textFont?: string; onTextFont?: (k: string) => void; /** bump to close the option bar (e.g. the page was touched) */ dismissKey?: number; onPanelChange?: (open: boolean) => void };
+type Props = { /** summons the translucent pen palette; the pen tool button is its only on-screen caller */ onStylusDial?: (point?: { x?: number; y?: number }) => void; cfg: ToolConfig; onCfg: (p: Partial<ToolConfig>) => void; onCfgReplace?: (c: ToolConfig) => void; onUndo: () => void; onRedo: () => void; canUndo: boolean; canRedo: boolean; onClear: () => void; onClearAll?: () => void; onBack: () => void; onMore?: () => void; onInsertImage?: () => void; onSubDoc?: () => void; onVideos?: () => void; readOnly?: boolean; zoomPad?: boolean; onZoomPad?: () => void; locked?: boolean; onLock?: () => void; textFont?: string; onTextFont?: (k: string) => void; /** bump to close the option bar (e.g. the page was touched) */ dismissKey?: number; onPanelChange?: (open: boolean) => void };
 
 /**
  * Main toolbar + a single compact option row right under it. Pen and highlighter are both top-level; tapping the
  * active tool again toggles its option row. Option rows preview live; 취소 restores the pre-open state, 적용 keeps it.
  */
-export function Toolbar({ onStylusDial, cfg, onCfg, onCfgReplace, onUndo, onRedo, canUndo, canRedo, onClear, onClearAll, onBack, onMore, onInsertImage, onSubDoc, onVideos, readOnly, recentColors, textFont = 'system', onTextFont, zoomPad, onZoomPad, locked, onLock, dismissKey, onPanelChange }: Props) {
+export function Toolbar({ onStylusDial, cfg, onCfg, onCfgReplace, onUndo, onRedo, canUndo, canRedo, onClear, onClearAll, onBack, onMore, onInsertImage, onSubDoc, onVideos, readOnly, textFont = 'system', onTextFont, zoomPad, onZoomPad, locked, onLock, dismissKey, onPanelChange }: Props) {
   const [titleSpace, setTitleSpace] = useState(0);
   const { colors } = useTheme(); const [panel, setPanel] = useState<Panel>(null); const [confirm, setConfirm] = useState<null | 'page' | 'all'>(null);
   const settings = useSettingsStore(); const viewer = settings.viewer; const { width: winW } = useContentSize();
@@ -93,17 +92,10 @@ export function Toolbar({ onStylusDial, cfg, onCfg, onCfgReplace, onUndo, onRedo
   const quick = (viewer.favoriteColors ?? []).slice(0, 5);
   const setFav = (i: number, c: string) => { const next = [...(viewer.favoriteColors ?? [])]; next[i] = c; settings.setViewer({ favoriteColors: next }); };
   const range = RANGE[cfg.tool] ?? RANGE.pen;
-  const dot = Math.min(16, 3 + cfg.width * (cfg.tool === 'highlighter' ? 0.35 : 1.1));
-  const Btn = ({ active, onPress, children, label, disabled }: { active?: boolean; onPress?: () => void; children: React.ReactNode; label: string; disabled?: boolean }) => (
-    <Pressable accessibilityLabel={label} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.tb, active && styles.tbActive, pressed && { transform: [{ scale: 0.92 }] }, disabled && { opacity: 0.35 }]}>{children}</Pressable>
-  );
-  const ic = (name: any, active?: boolean, lib?: 'mci', size = 20) => lib === 'mci' ? <MaterialCommunityIcons name={name} size={size} color={active ? '#fff' : colors.text} /> : <Ionicons name={name} size={size} color={active ? '#fff' : colors.text} />;
-  const CI = (n: ColorIconName, ink?: string, d?: boolean) => <ColorIcon name={n} size={24} ink={ink} disabled={d} />;
   const previewDot = (max = 30) => { const d = Math.min(max, Math.max(2, cfg.width * (cfg.tool === 'highlighter' ? 0.8 : isEraser ? 1 : 2.2))); return <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#fff', borderWidth: 1, borderColor: 'rgba(0,0,0,0.08)', alignItems: 'center', justifyContent: 'center' }}><View style={{ width: d, height: d, borderRadius: 17, backgroundColor: isEraser ? 'rgba(0,0,0,0.08)' : cfg.color, borderWidth: isEraser ? 1.5 : 0, borderColor: colors.textMuted, opacity: cfg.tool === 'highlighter' ? 0.55 * cfg.opacity + 0.2 : cfg.opacity }} /></View>; };
   const widthSlider = (<Row gap={8} style={{ flex: 1, minWidth: 180, maxWidth: 320 }}><MaterialCommunityIcons name="circle-small" size={16} color={colors.textFaint} /><DragSlider min={range.min} max={range.max} step={cfg.tool === 'pen' || cfg.tool === 'pencil' ? 0.1 : 0.5} value={Math.min(range.max, Math.max(range.min, cfg.width))} onChange={(v) => onCfg({ width: cfg.tool === 'pen' || cfg.tool === 'pencil' ? Math.round(v * 10) / 10 : Math.round(v * 2) / 2 })} fill={colors.primary} thumb={colors.primary} /><MaterialCommunityIcons name="circle" size={16} color={colors.textFaint} />{(isEraser || cfg.tool === 'shape') && previewDot()}</Row>);
   const opacitySlider = (<Row gap={6} style={{ flex: 1, minWidth: 160, maxWidth: 320 }}><MaterialCommunityIcons name="circle-opacity" size={16} color={colors.textFaint} /><DragSlider min={0.15} max={1} step={0.05} value={cfg.opacity} onChange={(v) => onCfg({ opacity: Math.round(v * 20) / 20 })} fill={colors.primary} thumb={colors.primary} /></Row>);
   const Seg = ({ items, value, onChange }: { items: { k: string; label: string; icon?: any }[]; value: string; onChange: (k: string) => void }) => <View style={styles.seg}>{items.map((it) => <Pressable key={it.k} onPress={() => onChange(it.k)} style={[styles.segItem, value === it.k && { backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } }]}>{it.icon && <MaterialCommunityIcons name={it.icon} size={14} color={value === it.k ? colors.primary : colors.textMuted} />}<Text style={{ fontSize: 12, fontWeight: '700', color: value === it.k ? colors.primary : colors.textMuted }}>{it.label}</Text></Pressable>)}</View>;
-  const Footer = () => <Row gap={6} style={{ marginLeft: 'auto', paddingLeft: 10 }}><Pressable onPress={cancelPanel} style={styles.ghostBtn}><Text style={{ fontSize: 12, fontWeight: '700', color: colors.textMuted }}>취소</Text></Pressable><Pressable onPress={applyPanel} style={[styles.ghostBtn, { backgroundColor: colors.primary }]}><Ionicons name="checkmark" size={14} color="#fff" /><Text style={{ fontSize: 12, fontWeight: '700', color: '#fff' }}>적용</Text></Pressable></Row>;
 
   const toolBtn = (kind: ToolArtKind, label: string, active: boolean, onPress: () => void, color?: string, extra?: { slot?: React.RefObject<any>; onLongPress?: () => void; onPressOut?: () => void; hint?: string }) => (
     <Pressable key={kind} ref={extra?.slot} accessibilityLabel={label} accessibilityHint={extra?.hint} accessibilityState={{ selected: active }} onPress={onPress} onLongPress={extra?.onLongPress} onPressOut={extra?.onPressOut} delayLongPress={450} hitSlop={{ top: 6, bottom: 0, left: 2, right: 2 }} style={styles.toolSlot}>

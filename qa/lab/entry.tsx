@@ -4,7 +4,7 @@
 // Driven from outside by deep links (orunnote://lab?cmd=…) or, on the iOS simulator, a command file in Documents.
 // State goes to the log as `LAB_JSON {…}` and to Documents/lab-state.json. Never part of a store build.
 import 'react-native-gesture-handler';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { registerRootComponent } from 'expo';
 import * as SplashScreen from 'expo-splash-screen';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -176,7 +176,7 @@ function Lab() {
       </View>
       <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top, left: 0, right: 0, zIndex: 40, elevation: 40 }}>
         <Toolbar onStylusDial={(point) => openStylusDial(point)} cfg={cfg} onCfg={onCfg} onCfgReplace={setCfg} onUndo={() => {}} onRedo={() => {}} canUndo={false} canRedo={false} onClear={() => setStrokes({})} onClearAll={() => setStrokes({})}
-          onBack={() => {}} dismissKey={dismissKey} onPanelChange={(o) => { panelOpen.current = o; setPanelShown(o); }} onMore={() => {}} recentColors={[]} />
+          onBack={() => {}} dismissKey={dismissKey} onPanelChange={(o) => { panelOpen.current = o; setPanelShown(o); }} onMore={() => {}} />
       </View>
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 22, backgroundColor: '#fff', justifyContent: 'center', paddingHorizontal: 8 }}>
         <Text testID="lab-status" accessibilityLabel={label} style={{ fontSize: 10, color: '#64748B' }}>{label} z{zoom.toFixed(2)}</Text>
