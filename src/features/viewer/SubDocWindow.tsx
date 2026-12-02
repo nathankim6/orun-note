@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Pressable, ScrollView, FlatList, useWindowDimensions, Platform } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { View, Text, Pressable, ScrollView, FlatList, Platform } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useSharedValue, useAnimatedStyle, runOnJS } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -64,7 +64,7 @@ function SubDocWindowBody({ mode, docId, excludeId, onPick, onClose, docked, spl
   const x = useSharedValue(f0.x), y = useSharedValue(f0.y), w = useSharedValue(f0.w), h = useSharedValue(f0.h);
   const sx = useSharedValue(0), sy = useSharedValue(0), sw = useSharedValue(0), sh = useSharedValue(0), ew = useSharedValue(0), eh = useSharedValue(0);
   /** size = live layout size (updated while dragging); renderSize = size the page bitmap is rendered for (updated when the drag ends). */
-  const [size, setSize] = useState({ w: f0.w, h: f0.h }); const [renderSize, setRenderSize] = useState({ w: f0.w, h: f0.h });
+  const [size, setSize] = useState({ w: f0.w, h: f0.h }); const [, setRenderSize] = useState({ w: f0.w, h: f0.h });
   const [page, setPage] = useState(0); const [uri, setUri] = useState<string | null>(null); const [zoomPct, setZoomPct] = useState(100); const [grid, setGrid] = useState(false);
   const docRef = useRef<DocHandle>(null);
 

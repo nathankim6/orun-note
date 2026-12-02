@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { View, Text, Pressable, ActivityIndicator, BackHandler, Linking, Platform, StyleSheet } from 'react-native';
 import { WebView as RNWebView } from 'react-native-webview';
 // The package's TS types resolve to an incompatible class signature with this RN version; runtime is fine.

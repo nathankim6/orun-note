@@ -2,7 +2,7 @@ import { onStylusShortcutCancel, notifyInkContact } from './stylusShortcutState'
 import { useSharedValue, runOnJS } from 'react-native-reanimated';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, TextInput, Pressable, Text, Platform, PixelRatio } from 'react-native';
-import Svg, { Path, Rect as SvgRect, G, Circle, Defs, Pattern } from 'react-native-svg';
+import Svg, { Path, Rect as SvgRect, G, Circle } from 'react-native-svg';
 import { Gesture, GestureDetector, PointerType } from 'react-native-gesture-handler';
 import { ImageBox, Point, Stroke, TextBox } from '@/data/types';
 import { Image } from 'react-native';
@@ -147,7 +147,6 @@ export function InkCanvas({ width, height, s, strokes, textBoxes, images = [], o
   const activeId = useRef<number | null>(null); const activeType = useRef<any>(null); const pressureRef = useRef<number | undefined>(undefined); const tiltRef = useRef<number | undefined>(undefined);
   const rafRef = useRef<any>(null); const scheduleLive = () => { if (rafRef.current == null) rafRef.current = requestAnimationFrame(() => { rafRef.current = null; setLive([...liveRef.current]); }); }; const cancelLive = () => { if (rafRef.current != null) { cancelAnimationFrame(rafRef.current); rafRef.current = null; } };
   type PseudoEvt = { x: number; y: number; absoluteX: number; absoluteY: number; pointerType: any; stylusData?: { pressure: number; tilt?: number } };
-  const pseudo = (t: { x: number; y: number; absoluteX: number; absoluteY: number }): PseudoEvt => ({ x: t.x, y: t.y, absoluteX: t.absoluteX, absoluteY: t.absoluteY, pointerType: activeType.current, stylusData: pressureRef.current ? { pressure: pressureRef.current, tilt: tiltRef.current } : undefined });
   const beginAt = (e: PseudoEvt) => { startT.current = Date.now(); snappedLine.current = false; clearDwell(); const p = toPageP(e); liveRef.current = [p]; lastMovePt.current = p;
       if (cfg.tool === 'select' || cfg.tool === 'lasso') { selStart.current = p; setTextSel([]); setPasteAt(null);
         const hasSel = selection.length || selText.length || selImg.length; const sb = combinedBounds();
@@ -230,7 +229,7 @@ export function InkCanvas({ width, height, s, strokes, textBoxes, images = [], o
   const jsDown = useCallback((x: number, y: number, ax: number, ay: number, pt: any, pr = -1, tl = -1) => { const [lx, ly] = local(x, y, ax, ay); H.current.down(lx, ly, ax, ay, pt, pr, tl); }, []);
   const jsMove = useCallback((x: number, y: number, ax: number, ay: number, pr: number, tl = -1) => { const [lx, ly] = local(x, y, ax, ay); H.current.move(lx, ly, ax, ay, pr, tl); }, []);
   const jsUp = useCallback((x: number, y: number, ax: number, ay: number, pr: number, tl = -1) => { const [lx, ly] = local(x, y, ax, ay); H.current.up(lx, ly, ax, ay, pr, tl); }, []);
-  const jsFinish = useCallback(() => H.current.finish(), []); const jsAbort = useCallback(() => H.current.abort(), []);
+  const jsFinish = useCallback(() => H.current.finish(), []);
   const penId = useSharedValue(-1); const pressSV = useSharedValue(-1); const tiltSV = useSharedValue(-1); const handMode = useSharedValue(cfg.tool === 'hand');
   useEffect(() => { handMode.value = cfg.tool === 'hand'; }, [cfg.tool]);
   const pan = useMemo(() => {
@@ -285,8 +284,6 @@ export function InkCanvas({ width, height, s, strokes, textBoxes, images = [], o
   const composed = useMemo(() => Gesture.Simultaneous(pan, longPress, doubleTap), [pan, longPress, doubleTap]);
 
   const livePath = useMemo(() => { if (live.length === 0) return null; if (cfg.tool === 'shape' && live.length >= 2) return shapePath(cfg.shape, live[0], live[1], s); if (cfg.tool === 'eraser' || cfg.tool === 'vectorEraser') return null; if (cfg.tool === 'highlighter') return pathFromPoints(cleanHighlight(live, cfg.width), s, false); return pathFromPoints(live, s); }, [live, cfg, s]);
-  const deleteSelection = () => { commit(strokesRef.current.filter((st) => !selection.includes(st.id))); setSelection([]); onSelectionChange?.([]); };
-  const duplicateSelection = () => { const dup = strokesRef.current.filter((st) => selection.includes(st.id)).map((st) => ({ ...st, id: uid(), points: st.points.map((p) => ({ ...p, x: p.x + 20, y: p.y + 20 })), createdAt: Date.now() })); commit([...strokesRef.current, ...dup]); setSelection(dup.map((d) => d.id)); };
   function combinedBounds() { const rs: { x: number; y: number; w: number; h: number }[] = []; const sp = strokesRef.current.filter((st) => selection.includes(st.id)).flatMap((st) => st.points); if (sp.length) rs.push(boundsOf(sp)); for (const t of textRef.current) if (selText.includes(t.id)) rs.push(tbRect(t)); for (const im of imagesRef.current) if (selImg.includes(im.id)) rs.push(im.rect); if (!rs.length) return null; const x = Math.min(...rs.map((r) => r.x)), y = Math.min(...rs.map((r) => r.y)); return { x, y, w: Math.max(...rs.map((r) => r.x + r.w)) - x, h: Math.max(...rs.map((r) => r.y + r.h)) - y }; }
   function eraseCands() { return opts.eraseHighlighterOnly ? strokesRef.current.filter((st) => st.tool === 'highlighter') : strokesRef.current; }
   /** Select strokes (all points inside, or any point when 부분 선택 포함), text boxes and images whose centre is inside. */

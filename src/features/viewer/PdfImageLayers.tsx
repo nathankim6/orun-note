@@ -1,3 +1,4 @@
+// React must stay in scope here: scripts/test-*.js transpile this module with the classic JSX runtime.
 import React, { useState } from 'react';
 import { Image } from 'react-native';
 

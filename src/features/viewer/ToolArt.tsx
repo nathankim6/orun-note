@@ -1,4 +1,3 @@
-import React from 'react';
 import Svg, { Defs, LinearGradient, Stop, Path, Rect, Circle, G } from 'react-native-svg';
 
 export type ToolArtKind = 'pen' | 'pencil' | 'highlighter' | 'eraser' | 'lasso' | 'select';

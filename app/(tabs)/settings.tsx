@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View, ScrollView, Text, Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { useTheme, useLayout, type, ios } from '@/theme';

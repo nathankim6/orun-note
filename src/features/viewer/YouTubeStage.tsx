@@ -1,3 +1,4 @@
+// React must stay in scope here: scripts/test-*.js transpile this module with the classic JSX runtime.
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { WebView as RNWebView } from 'react-native-webview';

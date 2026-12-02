@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, Pressable, ScrollView, ActivityIndicator, Platform, useWindowDimensions } from 'react-native';
+import { useEffect, useState } from 'react';
+import { View, Text, Pressable, ScrollView, ActivityIndicator, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Speech from 'expo-speech';
 import { createAudioPlayer } from 'expo-audio';
@@ -53,7 +53,7 @@ export function WordLookup({ text, anchor, onClose, onHighlight, onLookup }: { t
             <Pressable onPress={onClose} hitSlop={8}><Ionicons name="close" size={20} color={colors.textMuted} /></Pressable>
           </View>
           {isWord && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
-            {(['us', 'uk'] as const).map((acc) => { const ipa = acc === 'us' ? (d?.phonetic.us || d?.phonetic.text) : d?.phonetic.uk; const url = acc === 'us' ? d?.phonetic.audioUs : d?.phonetic.audioUk; return (
+            {(['us', 'uk'] as const).map((acc) => { const ipa = acc === 'us' ? (d?.phonetic.us || d?.phonetic.text) : d?.phonetic.uk; return (
               <Pressable key={acc} onPress={() => play(audioUrl(isWord ? text.trim() : (d?.headword ?? text), acc), d?.headword ?? text, acc)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: pressed ? colors.primary : '#fff', borderWidth: 1, borderColor: 'rgba(47,111,237,0.3)' })}>
                 <Ionicons name="volume-high" size={14} color={colors.primary} /><Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary }}>{acc === 'us' ? '미국' : '영국'}</Text>{!!ipa && <Text style={{ fontSize: 13, color: colors.text }}>{ipa}</Text>}
               </Pressable>); })}

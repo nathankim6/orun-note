@@ -1,4 +1,3 @@
-import React from 'react';
 import { G, Path } from 'react-native-svg';
 import { Point } from '@/data/types';
 import { pencilLayers } from './ink';

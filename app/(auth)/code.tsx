@@ -1,6 +1,6 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { appleSignInAvailable } from '@/lib/appleAuth';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View, TextInput, Text, KeyboardAvoidingView, Platform, Pressable, ActivityIndicator, Image, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';

@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, Image } from 'react-native';
 import { useTheme } from '@/theme';
 export function Logo({ size = 32, withText = true }: { size?: number; withText?: boolean; color?: string }) {
