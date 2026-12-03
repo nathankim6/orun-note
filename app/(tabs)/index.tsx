@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useTheme, type, ios } from '@/theme';
+import { useTheme, useLayout, type, ios } from '@/theme';
 import { Button, Card, Chip, Dialog, IconButton, Input, Muted, Row, Sheet, T, ProgressBar, ListItem, Group, SearchField, Segmented, TextButton, Cell } from '@/components/ui';
 import { PageHeader, useMargin } from '@/components/Header';
 import { Glass, GlassBackground } from '@/components/Glass';
@@ -42,17 +42,48 @@ function NotebookIllustration() {
   return (
     <View accessible={false} importantForAccessibility="no-hide-descendants" pointerEvents="none" style={styles.illustration}>
       <View style={styles.paperBehind} />
-      <LinearGradient colors={['#849DE8', '#4967CD', '#294593']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.notebook}>
+      <LinearGradient colors={['#A7B7A2', '#789786', '#506F60']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.notebook}>
         <View style={styles.binding} />
         <View style={styles.bookPlate}><View style={styles.plateLine} /><View style={[styles.plateLine, { width: 16 }]} /></View>
-        <Ionicons name={'library-outline'} size={14} color="#DCE6FF" style={{ position: 'absolute', right: 8, bottom: 8 }} />
+        <Ionicons name={'library-outline'} size={14} color="#EEF3E8" style={{ position: 'absolute', right: 8, bottom: 8 }} />
       </LinearGradient>
     </View>
   );
 }
+type CompactBookProps = {
+  width: number; title: string; label: string; status: string;
+  preview: React.ReactNode; onPress: () => void;
+  onLongPress?: () => void; onMenu?: () => void; selected?: boolean; busy?: boolean; downloadable?: boolean;
+};
+
+function CompactBook({ width, title, label, status, preview, onPress, onLongPress, onMenu, selected, busy, downloadable }: CompactBookProps) {
+  const { colors } = useTheme();
+  const footer = <View style={styles.compactFooter}>
+    {downloadable && <Ionicons name="download-outline" size={13} color={colors.primary} />}
+    <Text numberOfLines={1} style={[type.caption, styles.compactStatus, { color: downloadable ? colors.primary : colors.textMuted }]}>{status}</Text>
+    {onMenu && <Ionicons name="ellipsis-horizontal" size={15} color={colors.textMuted} />}
+  </View>;
+  return (
+    <View style={[styles.compactTile, { width }, selected && { borderColor: colors.primary }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected, busy }} disabled={busy} onPress={onPress} onLongPress={onLongPress} delayLongPress={380} style={({ pressed }) => ({ opacity: pressed ? 0.74 : 1 })}>
+        <View style={[styles.compactWell, { height: Math.ceil(width * 1.18) }]}>{preview}</View>
+        <Text numberOfLines={2} style={[type.footnote, styles.compactTitle, { color: colors.text }]}>{title}</Text>
+        {!onMenu && footer}
+      </Pressable>
+      {onMenu && <Pressable accessibilityRole="button" accessibilityLabel={`${title} 메뉴`} onPress={onMenu} style={({ pressed }) => ({ backgroundColor: pressed ? colors.cellPressed : 'transparent' })}>{footer}</Pressable>}
+    </View>
+  );
+}
+
 /** Assigned material that is not on this device yet (iCloud-style "download" state). */
-function MaterialTile({ m, width, progress, onDownload }: { m: Material; width: number; progress?: number; onDownload: () => void }) {
-  const { colors } = useTheme(); const coverWidth = Math.floor(width * 0.70); const { w, h } = fit(coverWidth, 1.414); const busy = progress != null;
+function MaterialTile({ m, width, compact, progress, onDownload }: { m: Material; width: number; compact: boolean; progress?: number; onDownload: () => void }) {
+  const { colors } = useTheme(); const coverWidth = Math.floor(width * (compact ? 0.80 : 0.70)); const { w, h } = fit(coverWidth, 1.414); const busy = progress != null;
+  if (compact) return <CompactBook width={width} title={m.title} label={`${m.title} 다운로드`} status={busy ? `${Math.round((progress ?? 0) * 100)}%` : '받기'} downloadable busy={busy} onPress={onDownload}
+    preview={<View style={[styles.compactCover, { width: w, height: h }]}>
+      {m.cover_url ? <Image source={{ uri: m.cover_url }} style={{ width: w, height: h }} resizeMode="cover" /> : <>
+        <View style={styles.compactSpine} /><Ionicons name="document-text-outline" size={Math.round(w * 0.46)} color="#766D81" />
+      </>}
+    </View>} />;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${m.title} 다운로드`} accessibilityState={{ busy }} disabled={busy} onPress={onDownload} style={({ pressed }) => [styles.tile, { width, opacity: pressed ? 0.78 : 1 }]}>
       <View style={[styles.coverWell, { height: width * 1.10 }]}>
@@ -74,10 +105,12 @@ function MaterialTile({ m, width, progress, onDownload }: { m: Material; width: 
 
 export default function Library() {
   const { colors } = useTheme(); const router = useRouter(); const insets = useSafeAreaInsets(); const m = useMargin();
+  const { isTablet, width: viewportWidth } = useLayout();
   const [contentWidth, setContentWidth] = useState(0);
   const narrow = contentWidth < 540;
   const { docs, folders, remove, createFolder, deleteFolder, moveToFolder, update, openTab, showToast } = useDocsStore(); const inkPages = useInkStore((s) => s.pages);
   const { role, label, student, materials, refreshMaterials, materialsAt, cred } = useSession();
+  const studentPhone = role === 'student' && !isTablet && viewportWidth < 1000;
   const [folder, setFolder] = useState<'all' | 'fav' | string>('all'); const [q, setQ] = useState(''); const [select, setSelect] = useState(false); const [selected, setSelected] = useState<string[]>([]); const [sort, setSort] = useState<'recent' | 'title' | 'added'>('recent');
   const [folderSheet, setFolderSheet] = useState(false); const [newFolder, setNewFolder] = useState(''); const [confirmDel, setConfirmDel] = useState(false); const [busy, setBusy] = useState<string | null>(null); const [rename, setRename] = useState<Doc | null>(null); const [renameText, setRenameText] = useState(''); const [refreshing, setRefreshing] = useState(false); const [dl, setDl] = useState<Record<string, number>>({}); const [netErr, setNetErr] = useState<string | null>(null); const [newPage, setNewPage] = useState(false); const [newTitle, setNewTitle] = useState('');
   const [menuDoc, setMenuDoc] = useState<Doc | null>(null);
@@ -92,8 +125,8 @@ export default function Library() {
   // Not-downloaded materials follow the chosen order too (title / newest upload); "최근 열람순" keeps them first as new arrivals.
   const pendingShown = useMemo(() => (folder === 'all' ? pending.filter((mm) => !qn || String(mm.title ?? '').normalize('NFC').toLowerCase().includes(qn)) : []).slice().sort((a, b) => sort === 'title' ? String(a.title ?? '').normalize('NFC').localeCompare(String(b.title ?? '').normalize('NFC'), 'ko') : String(b.created_at ?? '').localeCompare(String(a.created_at ?? ''))), [pending, folder, qn, sort]);
   const list = useMemo(() => Object.values(docs).filter((d) => (folder === 'all' ? true : folder === 'fav' ? d.favorite : d.folderId === folder) && (!q || d.title.normalize('NFC').toLowerCase().includes(q.normalize('NFC').toLowerCase()) || d.fileName.normalize('NFC').toLowerCase().includes(q.normalize('NFC').toLowerCase()))).sort((a, b) => sort === 'title' ? a.title.normalize('NFC').localeCompare(b.title.normalize('NFC'), 'ko') : sort === 'added' ? (b.createdAt > a.createdAt ? 1 : -1) : ((b.lastOpenedAt ?? b.createdAt) > (a.lastOpenedAt ?? a.createdAt) ? 1 : -1)), [docs, folder, q, sort]);
-  const gap = narrow ? 12 : 18;
-  const columns = contentWidth >= 520 ? Math.max(3, Math.floor((contentWidth + gap) / (171 + gap))) : 2;
+  const gap = studentPhone ? 6 : narrow ? 12 : 18;
+  const columns = studentPhone ? 4 : contentWidth >= 520 ? Math.max(3, Math.floor((contentWidth + gap) / (171 + gap))) : 2;
   const tileW = Math.max(1, Math.floor((contentWidth - (columns - 1) * gap) / columns));
   const recent = Object.values(docs).filter((d) => d.lastOpenedAt).sort((a, b) => (b.lastOpenedAt! > a.lastOpenedAt! ? 1 : -1))[0];
   const strokeCount = (d: Doc) => Object.entries(inkPages).filter(([k]) => k.startsWith(d.id + ':')).reduce((a, [, p]) => a + p.strokes.length, 0);
@@ -119,13 +152,13 @@ export default function Library() {
         {busy && <Card style={{ marginBottom: 12 }}><Row><ActivityIndicator color={colors.primary} /><T>{busy}</T></Row></Card>}
         {netErr && <Card style={{ marginBottom: 12 }}><Row><Ionicons name="wifi-outline" size={20} color={ios.orange} /><Muted variant="subhead" style={{ flex: 1 }}>{netErr} · 받아둔 교재는 오프라인에서도 열 수 있어요</Muted><TextButton title="다시 시도" onPress={refresh} size={15} /></Row></Card>}
         {recent && !q && folder === 'all' && (
-          <Pressable accessibilityRole="button" accessibilityLabel={`${recent.title} 이어서 보기`} onPress={() => open(recent)} style={({ pressed }) => [styles.resume, { opacity: pressed ? 0.85 : 1 }]}>
-            <Thumb doc={recent} width={56} />
+          <Pressable accessibilityRole="button" accessibilityLabel={`${recent.title} 이어서 보기`} onPress={() => open(recent)} style={({ pressed }) => [styles.resume, studentPhone && styles.smallResume, { opacity: pressed ? 0.85 : 1 }]}>
+            <Thumb doc={recent} width={studentPhone ? 34 : 56} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[type.footnote, { color: colors.primary, fontWeight: '600' }]}>이어서 보기 · {timeAgo(recent.lastOpenedAt!)}</Text>
-              <Text numberOfLines={1} style={[type.title3, { color: colors.text, marginTop: 3 }]}>{recent.title}</Text>
-              <View style={{ marginTop: 7, maxWidth: 420 }}><ProgressBar value={(recent.lastPage + 1) / recent.pageCount} /></View>
-              <Text style={[type.caption, { color: colors.textMuted, marginTop: 5 }]}>{recent.lastPage + 1}/{recent.pageCount}p · {recent.cycle}회독 · 필기 {strokeCount(recent)}획</Text>
+              <Text numberOfLines={1} style={[studentPhone ? type.h3 : type.title3, { color: colors.text, marginTop: 3 }]}>{recent.title}</Text>
+              {!studentPhone && <><View style={{ marginTop: 7, maxWidth: 420 }}><ProgressBar value={(recent.lastPage + 1) / recent.pageCount} /></View>
+              <Text style={[type.caption, { color: colors.textMuted, marginTop: 5 }]}>{recent.lastPage + 1}/{recent.pageCount}p · {recent.cycle}회독 · 필기 {strokeCount(recent)}획</Text></>}
             </View>
             <View style={styles.playBtn}><Ionicons name="play" size={17} color="#fff" style={{ marginLeft: 2 }} /></View>
           </Pressable>)}
@@ -152,9 +185,25 @@ export default function Library() {
             {!!q && <TextButton title="검색어 지우기" size={15} onPress={() => setQ('')} />}
           </View></Glass>
         ) : (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: gap, rowGap: 26 }}>
-            {contentWidth > 0 && pendingShown.map((mm) => <MaterialTile key={'m' + mm.id} m={mm} width={tileW} progress={dl[mm.id]} onDownload={() => (select ? showToast('받은 교재만 선택할 수 있어요 · 먼저 받아 주세요') : doDownload(mm))} />)}
-            {contentWidth > 0 && list.map((d) => { const sel = selected.includes(d.id); const ink = strokeCount(d); const pct = d.lastOpenedAt ? Math.round(((d.lastPage + 1) / d.pageCount) * 100) : null; return (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: gap, rowGap: studentPhone ? 10 : 26 }}>
+            {contentWidth > 0 && pendingShown.map((mm) => <MaterialTile key={'m' + mm.id} m={mm} width={tileW} compact={studentPhone} progress={dl[mm.id]} onDownload={() => (select ? showToast('받은 교재만 선택할 수 있어요 · 먼저 받아 주세요') : doDownload(mm))} />)}
+            {contentWidth > 0 && list.map((d) => {
+              const sel = selected.includes(d.id);
+              const ink = strokeCount(d);
+              const pct = d.lastOpenedAt ? Math.round(((d.lastPage + 1) / d.pageCount) * 100) : null;
+              if (studentPhone) {
+                const dp = d.materialId ? derivedProgress[d.materialId] : undefined;
+                const status = dp?.total && dp.state !== 'done' && dp.state !== 'error'
+                  ? (dp.state === 'deferred' ? 'Wi-Fi 대기' : `${Math.round(dp.done / dp.total * 100)}%`)
+                  : pct != null ? `${pct}%` : `${d.pageCount}쪽`;
+                return <CompactBook key={d.id} width={tileW} title={d.title} label={d.title} status={status} selected={select ? sel : undefined}
+                  onPress={() => select ? toggleSel(d.id) : open(d)} onLongPress={() => select ? toggleSel(d.id) : setMenuDoc(d)} onMenu={select ? undefined : () => setMenuDoc(d)}
+                  preview={<><Thumb doc={d} width={Math.floor(tileW * 0.80)} />
+                    {select ? <View style={[styles.smallMark, { backgroundColor: sel ? colors.primary : '#FFF', borderColor: sel ? colors.primary : colors.textMuted }]}>{sel && <Ionicons name="checkmark" size={12} color="#FFF" />}</View>
+                      : d.favorite && <View style={styles.smallMark}><Ionicons name="star" size={11} color="#926A1C" /></View>}
+                  </>} />;
+              }
+              return (
               <View key={d.id} style={[styles.tile, { width: tileW }, select && sel && { borderColor: colors.primary }]}>
                 <Pressable accessibilityRole="button" accessibilityLabel={d.title} accessibilityState={select ? { selected: sel } : undefined} onPress={() => (select ? toggleSel(d.id) : open(d))} onLongPress={() => (select ? toggleSel(d.id) : setMenuDoc(d))} delayLongPress={380} style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.78 : 1 })}>
                 <View style={[styles.coverWell, { height: tileW * 1.10 }]}><Thumb doc={d} width={Math.floor(tileW * 0.70)} overlay={<>
@@ -215,29 +264,38 @@ export default function Library() {
 }
 
 const styles = StyleSheet.create({
-  thumbShadow: { backgroundColor: '#fff', shadowColor: '#223964', shadowOpacity: 0.19, shadowRadius: 9, shadowOffset: { width: 0, height: 5 }, elevation: 3 },
-  tile: { backgroundColor: 'rgba(255,255,255,0.87)', borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(109,132,182,0.22)' },
-  coverWell: { backgroundColor: 'rgba(220,229,249,0.67)', alignItems: 'center', justifyContent: 'center' },
+  compactTile: { minWidth: 0, borderRadius: 9, overflow: 'hidden', backgroundColor: 'rgba(255,254,250,0.87)', borderWidth: 1, borderColor: '#DFDED6' },
+  compactWell: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#EFEEE7', overflow: 'hidden' },
+  compactCover: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#E6E0EC', borderColor: '#C6BECA', borderWidth: 1, borderRadius: 4 },
+  compactSpine: { position: 'absolute', left: 4, top: 0, bottom: 0, width: 1, backgroundColor: '#C3BACA' },
+  compactTitle: { paddingTop: 5, paddingHorizontal: 4, minHeight: 37, lineHeight: 16, fontSize: 12, fontWeight: '600' },
+  compactFooter: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 2, paddingHorizontal: 5 },
+  compactStatus: { fontSize: 11, lineHeight: 15, flexShrink: 1, minWidth: 0 },
+  smallMark: { position: 'absolute', right: 3, bottom: 3, width: 18, height: 18, alignItems: 'center', justifyContent: 'center', borderRadius: 9, borderWidth: 1, borderColor: '#D9D5C0', backgroundColor: '#FFFEF7' },
+  smallResume: { gap: 11, paddingVertical: 9, paddingHorizontal: 12, marginBottom: 12, borderRadius: 15 },
+  thumbShadow: { backgroundColor: '#fff', shadowColor: '#62594E', shadowOpacity: 0.19, shadowRadius: 9, shadowOffset: { width: 0, height: 5 }, elevation: 3 },
+  tile: { backgroundColor: 'rgba(255,255,255,0.87)', borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(130,119,108,0.24)' },
+  coverWell: { backgroundColor: 'rgba(235,232,226,0.8)', alignItems: 'center', justifyContent: 'center' },
   tileBody: { paddingHorizontal: 13, paddingTop: 11, paddingBottom: 14, gap: 3 },
   tileTitle: { fontWeight: '600', marginBottom: 2 },
   emptyPanel: { alignItems: 'center', paddingHorizontal: 24 },
-  emptyIcon: { width: 62, height: 62, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E9EEFC' },
+  emptyIcon: { width: 62, height: 62, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EAE5EF' },
   emptyMessage: { textAlign: 'justify', marginTop: 8, maxWidth: 330 },
   emptyActions: { flexWrap: 'wrap', justifyContent: 'center', marginTop: 20 },
   illustration: { width: 108, height: 98, alignItems: 'center', justifyContent: 'center' },
-  paperBehind: { position: 'absolute', left: 34, top: 11, width: 57, height: 79, borderRadius: 6, borderWidth: 1, borderColor: '#C6D3EB', backgroundColor: '#F7FAFF', transform: [{ rotate: '12deg' }] },
-  notebook: { width: 64, height: 84, borderRadius: 7, transform: [{ rotate: '-11deg' }], borderWidth: 1, borderColor: '#7288C7', shadowColor: '#223A77', shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.21, shadowRadius: 6 },
-  binding: { position: 'absolute', top: 0, bottom: 0, left: 6, width: 2, backgroundColor: 'rgba(228,237,255,0.54)' },
-  bookPlate: { marginLeft: 16, marginTop: 17, width: 37, height: 18, borderRadius: 2, gap: 3, paddingLeft: 5, justifyContent: 'center', backgroundColor: '#E9EFFF' },
-  plateLine: { width: 23, height: 1, backgroundColor: '#7E92BA' },
+  paperBehind: { position: 'absolute', left: 34, top: 11, width: 57, height: 79, borderRadius: 6, borderWidth: 1, borderColor: '#D7D3CB', backgroundColor: '#FFFCF5', transform: [{ rotate: '12deg' }] },
+  notebook: { width: 64, height: 84, borderRadius: 7, transform: [{ rotate: '-11deg' }], borderWidth: 1, borderColor: '#778F7B', shadowColor: '#536851', shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.21, shadowRadius: 6 },
+  binding: { position: 'absolute', top: 0, bottom: 0, left: 6, width: 2, backgroundColor: 'rgba(234,243,226,0.65)' },
+  bookPlate: { marginLeft: 16, marginTop: 17, width: 37, height: 18, borderRadius: 2, gap: 3, paddingLeft: 5, justifyContent: 'center', backgroundColor: '#F1F1E5' },
+  plateLine: { width: 23, height: 1, backgroundColor: '#84947D' },
   cloudBadge: { position: 'absolute', top: 6, right: 6, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.95)', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },
-  getPill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', marginTop: 5, paddingHorizontal: 10, minHeight: 26, borderRadius: 10, backgroundColor: '#E8EDFD' },
+  getPill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', marginTop: 5, paddingHorizontal: 10, minHeight: 26, borderRadius: 10, backgroundColor: '#E6EEE5' },
   addPill: { flexDirection: 'row', alignItems: 'center', gap: 3, minHeight: 44, paddingLeft: 11, paddingRight: 14, marginLeft: 4, borderRadius: 15, backgroundColor: ios.blue },
-  resume: { flexDirection: 'row', alignItems: 'center', gap: 18, backgroundColor: 'rgba(233,239,255,0.94)', borderColor: 'rgba(115,141,202,0.27)', borderWidth: 1, borderRadius: 21, padding: 19, marginBottom: 18 },
+  resume: { flexDirection: 'row', alignItems: 'center', gap: 18, backgroundColor: 'rgba(233,239,229,0.94)', borderColor: 'rgba(115,138,114,0.27)', borderWidth: 1, borderRadius: 21, padding: 19, marginBottom: 18 },
   playBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: ios.blue, alignItems: 'center', justifyContent: 'center' },
   cornerBadge: { position: 'absolute', top: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.95)', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },
   menuTarget: { position: 'absolute', right: 0, top: 0, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  moreBtn: { width: 29, height: 29, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.94)', borderWidth: 1, borderColor: '#D2DDF2', alignItems: 'center', justifyContent: 'center' },
+  moreBtn: { width: 29, height: 29, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.94)', borderWidth: 1, borderColor: '#DED9D0', alignItems: 'center', justifyContent: 'center' },
   check: { position: 'absolute', right: 6, bottom: 6, width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  selectBar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'rgba(244,248,255,0.97)', borderTopWidth: 1, borderTopColor: 'rgba(112,137,190,0.23)' },
+  selectBar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'rgba(252,250,245,0.97)', borderTopWidth: 1, borderTopColor: 'rgba(123,123,112,0.23)' },
 });

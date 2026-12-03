@@ -3,19 +3,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /** Semantic colors shared by the reader and the app's light surfaces. */
 export const ios = {
-  blue: '#294DCA', bluePressed: '#1D3BA6', green: '#218858', red: '#C3334D', orange: '#B96917', yellow: '#F4BA38',
-  pink: '#FF2D55', purple: '#AF52DE', indigo: '#5856D6', teal: '#30B0C7', cyan: '#32ADE6', mint: '#00C7BE', brown: '#A2845E',
-  gray: '#64758D', gray2: '#8492A7', gray3: '#9BAAC0', gray4: '#C8D3E1', gray5: '#DFE7F3', gray6: '#F0F4FA',
-  label: '#172540', secondaryLabel: '#53647D', tertiaryLabel: '#64758D',
-  separator: 'rgba(76,99,137,0.17)', opaqueSeparator: '#CDD7E6',
-  fill: 'rgba(77,102,152,0.20)', secondaryFill: 'rgba(77,102,152,0.14)', tertiaryFill: 'rgba(77,102,152,0.09)',
-  groupedBg: '#EDF2FB', cell: '#FFFFFF', cellPressed: '#E4EBF8',
+  blue: '#52796A', bluePressed: '#3D6153', green: '#52765D', red: '#A84A52', orange: '#9D6A38', yellow: '#E4B765',
+  pink: '#AA687A', purple: '#86729B', indigo: '#74698F', teal: '#557D78', cyan: '#677F96', mint: '#699582', brown: '#937657',
+  gray: '#746D77', gray2: '#918994', gray3: '#AEA6AD', gray4: '#D2CCC7', gray5: '#EAE5E0', gray6: '#F4F1EB',
+  label: '#474151', secondaryLabel: '#655E69', tertiaryLabel: '#746D77',
+  separator: 'rgba(97,84,77,0.14)', opaqueSeparator: '#DED8D0',
+  fill: 'rgba(105,100,92,0.18)', secondaryFill: 'rgba(105,100,92,0.12)', tertiaryFill: 'rgba(105,100,92,0.08)',
+  groupedBg: '#F7F5EF', cell: '#FFFFFF', cellPressed: '#E8EEE7',
 };
 /** Kept for older callers. */
 export const palette = {
-  teal: ios.teal, tealDark: '#1E8FA3', tealLight: 'rgba(48,176,199,0.15)', tealSoft: 'rgba(48,176,199,0.08)',
-  amber: ios.orange, amberLight: 'rgba(255,149,0,0.14)', red: ios.red, redLight: 'rgba(255,59,48,0.12)',
-  green: ios.green, greenLight: 'rgba(52,199,89,0.14)', blue: ios.blue, blueLight: 'rgba(0,122,255,0.12)', purple: ios.purple, yellow: ios.yellow,
+  teal: ios.teal, tealDark: '#3F655C', tealLight: '#DEEDE4', tealSoft: '#EEF4EF',
+  amber: ios.orange, amberLight: '#F5EADD', red: ios.red, redLight: '#F9E8E8',
+  green: ios.green, greenLight: '#E5EFE6', blue: ios.blue, blueLight: '#E1EBE3', purple: ios.purple, yellow: ios.yellow,
 };
 
 export type ThemeColors = {
@@ -29,11 +29,11 @@ export type ThemeColors = {
 
 // Light appearance only. Key names are unchanged so every screen (incl. the viewer) keeps working.
 export const lightColors: ThemeColors = {
-  bg: ios.groupedBg, surface: '#FFFFFF', surfaceAlt: ios.gray6, text: ios.label, textMuted: ios.secondaryLabel, textFaint: ios.tertiaryLabel,
-  border: ios.separator, primary: ios.blue, primaryText: '#FFFFFF', primarySoft: '#E3EAFC', accent: ios.orange,
-  danger: ios.red, dangerSoft: '#FCEAEF', success: ios.green, successSoft: '#E0F2E8', info: ios.blue, infoSoft: '#E8EEFC',
-  overlay: 'rgba(18,32,60,0.35)', paper: '#FFFFFF', inkDefault: '#1C1C1E',
-  separator: ios.separator, fill: ios.tertiaryFill, fillTertiary: 'rgba(77,102,152,0.065)', cellPressed: ios.cellPressed, primaryPressed: ios.bluePressed, star: ios.yellow,
+  bg: ios.groupedBg, surface: '#FFFEFB', surfaceAlt: ios.gray6, text: ios.label, textMuted: ios.secondaryLabel, textFaint: ios.tertiaryLabel,
+  border: ios.separator, primary: ios.blue, primaryText: '#FFFFFF', primarySoft: '#E1EBE3', accent: ios.orange,
+  danger: ios.red, dangerSoft: '#F9E8E8', success: ios.green, successSoft: '#E5EFE6', info: ios.blue, infoSoft: '#EAF0EA',
+  overlay: 'rgba(57,49,54,0.32)', paper: '#FFFFFF', inkDefault: '#1C1C1E',
+  separator: ios.separator, fill: ios.tertiaryFill, fillTertiary: 'rgba(105,100,92,0.06)', cellPressed: ios.cellPressed, primaryPressed: ios.bluePressed, star: ios.yellow,
 };
 export const darkColors: ThemeColors = {
   bg: '#000000', surface: '#1C1C1E', surfaceAlt: '#2C2C2E', text: '#FFFFFF', textMuted: 'rgba(235,235,245,0.6)', textFaint: 'rgba(235,235,245,0.3)',
@@ -44,10 +44,10 @@ export const darkColors: ThemeColors = {
 };
 /** Frosted navigation, quiet paper surfaces and the canvas beneath them. */
 export const glass = {
-  bgGradient: ['#F7FAFE', '#E8EFFB', '#EFF0FB'] as const,
-  blobA: '#DBE7FA', blobB: '#E2E2F6', blobC: '#E2EFF5',
-  panel: 'rgba(255,255,255,0.82)', navigation: 'rgba(247,250,255,0.9)', edge: 'rgba(113,139,181,0.22)',
-  shadow: { shadowColor: '#28416A', shadowOpacity: 0.07, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
+  bgGradient: ['#FBF9F4', '#F7F5EF', '#F5F2EC'] as const,
+  blobA: '#E4EBE2', blobB: '#ECE5ED', blobC: '#EEE6D8',
+  panel: 'rgba(255,254,251,0.90)', navigation: 'rgba(253,252,249,0.93)', edge: 'rgba(111,99,88,0.16)',
+  shadow: { shadowColor: '#4C423C', shadowOpacity: 0.055, shadowRadius: 13, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
 };
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };

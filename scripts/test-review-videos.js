@@ -184,6 +184,10 @@ r.unmount();
 // New explicit mount recovers. A stale native callback after disposal cannot issue commands/status.
 const again = runner(stage, props); tree = again.render(); web = all(tree, n => n.type === 'WebView')[0]; const before = statuses.length; again.unmount(); web.props.onMessage({ nativeEvent: { data: '{"k":"ready","d":1}' } }); assert.equal(statuses.length, before);
 const deps = { react: React, 'react-native': native, 'expo-linear-gradient': { LinearGradient: 'Gradient' }, 'expo-status-bar': { StatusBar: 'StatusBar' }, '@expo/vector-icons': {}, 'react-native-svg': {}, 'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }, '@/lib/api': { api: { reviewVideos: () => Promise.resolve({ videos: [] }) } }, '@/store/session': { useSession: selector => selector({ adminCode: null, student: { id: 'test' } }) }, './YouTubeStage': stageModule, './reviewVideoSafety': safety };
+deps['@/theme'] = load('../../theme/index.ts', {
+  'react-native': { Platform: { select: options => options.android ?? options.default } },
+  'react-native-safe-area-context': {},
+});
 let actualKeyHandler;
 const screens = load('ReviewVideos.tsx', deps, { window: { addEventListener: (name, fn) => { if (name === 'keydown') actualKeyHandler = fn; }, removeEventListener() {} } });
 const flush = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); };

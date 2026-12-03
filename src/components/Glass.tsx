@@ -5,8 +5,8 @@ import { glass, ios } from '@/theme';
 
 // Native surfaces keep their tint without a live blur behind the PDF renderer.
 export const frostedStyle = Platform.OS === 'web' ? {
-  backdropFilter: 'var(--orun-frost, blur(18px) saturate(127%))',
-  WebkitBackdropFilter: 'var(--orun-frost, blur(18px) saturate(127%))',
+  backdropFilter: 'var(--orun-frost, blur(16px) saturate(108%))',
+  WebkitBackdropFilter: 'var(--orun-frost, blur(16px) saturate(108%))',
 } as ViewStyle : undefined;
 
 export function GlassBackground({ children }: { children?: React.ReactNode }) {

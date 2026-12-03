@@ -87,7 +87,7 @@ export default function Admin() {
                   <Row style={{ marginBottom: 4 }}><Badge label={grade.name} tone="info" /><Text style={[type.footnote, { color: colors.textMuted }]}>{students.length}명 · 연결 {students.filter((st) => linkOf(st.id)).length}명</Text></Row>
                   {students.map((st) => { const l = linkOf(st.id); return (
                     <Row key={st.id} style={{ paddingVertical: 6 }} gap={12}>
-                      <View style={[styles.avatar, { backgroundColor: l ? 'rgba(0,122,255,0.12)' : ios.tertiaryFill }]}><Text style={[type.subhead, { fontWeight: '700', color: l ? ios.blue : colors.textMuted }]}>{st.name.slice(0, 1)}</Text></View>
+                      <View style={[styles.avatar, { backgroundColor: l ? 'rgba(82,121,106,0.12)' : ios.tertiaryFill }]}><Text style={[type.subhead, { fontWeight: '700', color: l ? ios.blue : colors.textMuted }]}>{st.name.slice(0, 1)}</Text></View>
                       <View style={{ flex: 1, minWidth: 0 }}><Row gap={6}><Text style={[type.body, { color: colors.text }]}>{st.name}</Text><Text style={[type.footnote, { letterSpacing: 1.5, fontWeight: '600', color: colors.textMuted }]}>{st.code}</Text>{!st.code_active && <Badge label="코드 비활성" tone="danger" />}</Row><Text numberOfLines={1} style={[type.footnote, { color: colors.textMuted }]}>{l ? `${l.email} · 최근 ${l.last_seen_at ? timeAgo(l.last_seen_at) : '없음'}` : 'Google 계정 미연결 (첫 로그인 시 연결됨)'}</Text></View>
                       {l && <TextButton title="연결 해제" color={ios.red} size={15} accessibilityLabel="연결 해제" onPress={() => setConfirm({ title: `${st.name} 연결을 해제할까요?`, message: `${l.email} 계정과의 연결이 끊어지고, 학생이 다음 로그인 때 학생 코드를 다시 입력해 새 계정을 연결할 수 있어요.`, onYes: async () => { try { await api.unlink(c, st.id); load(); } catch (e: any) { showToast(e?.message); } } })} />}
                     </Row>); })}
@@ -144,7 +144,7 @@ export default function Admin() {
                 <Cell key={g.id} inset={43}>
                   <Row gap={14}><View style={[styles.sq, { backgroundColor: ios.teal }]}><Ionicons name="people" size={16} color="#fff" /></View><View style={{ flex: 1 }}><Text style={[type.body, { color: colors.text }]}>{g.name}</Text><Text style={[type.footnote, { color: colors.textMuted }]}>반 전체 {roster.students.filter((st) => st.grade_id === g.id).length}명</Text></View><Toggle value={isOn(assignMat.id, 'grade', g.id)} onChange={(v) => toggle(assignMat, 'grade', g.id, v)} /></Row>
                   <Row style={{ flexWrap: 'wrap', paddingLeft: 43, paddingTop: 10 }} gap={6}>
-                    {roster.students.filter((st) => st.grade_id === g.id).map((st) => { const on = isOn(assignMat.id, 'student', st.id); const inherited = isOn(assignMat.id, 'all', null) || isOn(assignMat.id, 'school', sc.id) || isOn(assignMat.id, 'grade', g.id); return <Pressable key={st.id} onPress={() => toggle(assignMat, 'student', st.id, !on)} style={({ pressed }) => ({ paddingHorizontal: 11, height: 30, justifyContent: 'center', borderRadius: 15, backgroundColor: on ? ios.blue : inherited ? 'rgba(0,122,255,0.12)' : ios.tertiaryFill, opacity: pressed ? 0.6 : 1 })}><Text style={[type.footnote, { fontWeight: '600', color: on ? '#fff' : inherited ? ios.blue : colors.textMuted }]}>{st.name}</Text></Pressable>; })}
+                    {roster.students.filter((st) => st.grade_id === g.id).map((st) => { const on = isOn(assignMat.id, 'student', st.id); const inherited = isOn(assignMat.id, 'all', null) || isOn(assignMat.id, 'school', sc.id) || isOn(assignMat.id, 'grade', g.id); return <Pressable key={st.id} onPress={() => toggle(assignMat, 'student', st.id, !on)} style={({ pressed }) => ({ paddingHorizontal: 11, height: 30, justifyContent: 'center', borderRadius: 15, backgroundColor: on ? ios.blue : inherited ? 'rgba(82,121,106,0.12)' : ios.tertiaryFill, opacity: pressed ? 0.6 : 1 })}><Text style={[type.footnote, { fontWeight: '600', color: on ? '#fff' : inherited ? ios.blue : colors.textMuted }]}>{st.name}</Text></Pressable>; })}
                   </Row>
                 </Cell>))}
             </Group>))}
@@ -158,12 +158,12 @@ export default function Admin() {
 }
 
 const styles = StyleSheet.create({
-  uploadAction: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 17, backgroundColor: 'rgba(232,239,255,0.94)', borderColor: '#CCD8F3', borderWidth: 1, borderRadius: 20 },
-  uploadIcon: { width: 45, height: 45, borderRadius: 15, backgroundColor: '#F8FAFF', alignItems: 'center', justifyContent: 'center' },
+  uploadAction: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 17, backgroundColor: 'rgba(237,241,231,0.94)', borderColor: '#D5DED3', borderWidth: 1, borderRadius: 20 },
+  uploadIcon: { width: 45, height: 45, borderRadius: 15, backgroundColor: '#FFFEFA', alignItems: 'center', justifyContent: 'center' },
   intro: { textAlign: 'justify', marginBottom: 12, paddingHorizontal: 3, maxWidth: 680 },
-  cover: { width: 42, height: 56, borderRadius: 7, backgroundColor: '#E6ECFD', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderColor: '#CFDCF4' },
-  coverPick: { width: 66, height: 88, borderRadius: 8, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: '#EDF2FA' },
+  cover: { width: 42, height: 56, borderRadius: 7, backgroundColor: '#E9E5ED', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderColor: '#D8D4DC' },
+  coverPick: { width: 66, height: 88, borderRadius: 8, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: '#F3EFE9' },
   avatar: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   sq: { width: 29, height: 29, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
-  stat: { flex: 1, backgroundColor: 'rgba(255,255,255,0.82)', borderColor: '#D5DFF0', borderWidth: 1, borderRadius: 17, paddingHorizontal: 12, paddingVertical: 14 },
+  stat: { flex: 1, backgroundColor: 'rgba(255,255,255,0.82)', borderColor: '#DFDCD5', borderWidth: 1, borderRadius: 17, paddingHorizontal: 12, paddingVertical: 14 },
 });

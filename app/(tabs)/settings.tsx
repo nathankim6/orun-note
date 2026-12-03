@@ -94,7 +94,7 @@ export default function Settings() {
 const styles = StyleSheet.create({
   container: { width: '100%', maxWidth: 1040, alignSelf: 'center' },
   profile: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 20 },
-  profileIcon: { width: 52, height: 52, borderRadius: 18, backgroundColor: '#E2EAFF', borderColor: '#CBD9FA', borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  profileIcon: { width: 52, height: 52, borderRadius: 18, backgroundColor: '#E9E5ED', borderColor: '#DAD3DF', borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: 22 },
   column: { flex: 1, minWidth: 0 },
 });

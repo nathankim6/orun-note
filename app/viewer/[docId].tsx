@@ -222,7 +222,7 @@ export default function Viewer() {
 
   return (
     <DerivedPagesContext.Provider value={derivedInfo}>
-    <View ref={viewerRoot} collapsable={false} style={{ flex: 1, backgroundColor: dark ? '#0F1012' : '#E3EAF5' }}>
+    <View ref={viewerRoot} collapsable={false} style={{ flex: 1, backgroundColor: dark ? '#0F1012' : '#E7E8E0' }}>
     <BlurTargetView ref={dialBlurTarget} style={{ flex: 1, paddingTop: insets.top }}>
       {/* The toolbar floats above the page so opening a tool's option row overlays the page instead of pushing it down. */}
       {!fullscreen && <View style={{ height: toolbarH }} />}

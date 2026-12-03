@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import Svg, { Rect, Path, Circle, Defs, LinearGradient as SvgGradient, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { lightColors, glass } from '@/theme';
 import { api, ReviewVideo } from '@/lib/api';
 import { useSession } from '@/store/session';
 import { YouTubeStage, StageHandle, StageStatus, EMPTY_STATUS } from './YouTubeStage';
@@ -13,8 +14,8 @@ export type { StageStatus, StageErrorCode } from './YouTubeStage';
 
 // Thumbnail of the video (never shown as text). hqdefault is 4:3 with letterbox bars; a 16:9 cover crop removes them.
 const thumb = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
-const INK = '#1C1C1E', SUB = '#8E8E93', FAINT = '#AEAEB2', ACCENT = '#5B5BF0';
-const TILE: [string, string] = ['#8B7CFF', '#5B5BF0'];
+const { text: INK, textMuted: SUB, textFaint: FAINT, primary: ACCENT } = lightColors;
+const TILE: [string, string] = ['#A593B4', '#786183'];
 
 let cache: { key: string; at: number; videos: ReviewVideo[] } | null = null;
 
@@ -31,7 +32,7 @@ const passageLine = (v: ReviewVideo) => !v.passages.length ? '' : v.passages.len
 
 function VideoTile({ size = 44 }: { size?: number }) {
   return (
-    <LinearGradient colors={TILE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size * 0.28, alignItems: 'center', justifyContent: 'center', shadowColor: '#5B5BF0', shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 }}>
+    <LinearGradient colors={TILE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size * 0.28, alignItems: 'center', justifyContent: 'center', shadowColor: '#75657F', shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 }}>
       <MaterialCommunityIcons name="play-box-multiple" size={size * 0.56} color="#fff" />
     </LinearGradient>
   );
@@ -42,8 +43,8 @@ function EmptyArt() {
   return (
     <Svg width={168} height={124} viewBox="0 0 168 124">
       <Defs>
-        <SvgGradient id="ev" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#8B7CFF" /><Stop offset="1" stopColor="#5B5BF0" /></SvgGradient>
-        <SvgGradient id="eb" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#EEF0FF" /><Stop offset="1" stopColor="#F7F7FC" /></SvgGradient>
+        <SvgGradient id="ev" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#A593B4" /><Stop offset="1" stopColor="#786183" /></SvgGradient>
+        <SvgGradient id="eb" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#EFEAF3" /><Stop offset="1" stopColor="#FBFAF7" /></SvgGradient>
       </Defs>
       <Circle cx={84} cy={64} r={56} fill="url(#eb)" />
       <Rect x={40} y={50} width={88} height={56} rx={12} fill="#DCDDF8" />
@@ -273,7 +274,7 @@ class ReviewVideosBoundary extends React.Component<React.PropsWithChildren<{ onC
   state = { failed: false, generation: 0 };
   static getDerivedStateFromError() { return { failed: true }; }
   render() {
-    if (this.state.failed) return <View testID="review-videos-boundary-error" style={[styles.center, { backgroundColor: '#F2F2F7' }]}>
+    if (this.state.failed) return <View testID="review-videos-boundary-error" style={[styles.center, { backgroundColor: lightColors.bg }]}>
       <Text style={styles.emptyTitle}>영상을 표시하지 못했어요</Text>
       <Pressable accessibilityRole="button" accessibilityLabel="다시 시도" onPress={() => this.setState((s) => ({ failed: false, generation: s.generation + 1 }))}><Text style={styles.emptyTitle}>다시 시도</Text></Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="닫기" onPress={this.props.onClose}><Text style={styles.emptySub}>닫기</Text></Pressable>
@@ -326,7 +327,7 @@ function ReviewVideosContent({ onClose, loadVideos = defaultLoadVideos, onPlayba
   const gap = 14, pad = 18; const cardW = (panelW - pad * 2 - gap * (cols - 1)) / cols;
   const list = useMemo(() => { const k = q.trim().toLowerCase(); if (!videos || !k) return videos ?? []; return videos.filter((v) => v.title.toLowerCase().includes(k) || v.passages.some((p) => p.title.toLowerCase().includes(k))); }, [videos, q]);
   return (
-    <View testID="review-videos-screen" pointerEvents="box-none" style={{ flex: 1, backgroundColor: floating ? 'transparent' : '#F2F2F7' }} {...(Platform.OS === 'web' ? { onContextMenu: (e: any) => e.preventDefault() } : {})}>
+    <View testID="review-videos-screen" pointerEvents="box-none" style={{ flex: 1, backgroundColor: floating ? 'transparent' : lightColors.bg }} {...(Platform.OS === 'web' ? { onContextMenu: (e: any) => e.preventDefault() } : {})}>
         <View testID="review-videos-list" aria-hidden={!!playing} accessibilityElementsHidden={!!playing} importantForAccessibility={playing ? 'no-hide-descendants' : 'auto'} style={{ display: floating ? 'none' : 'flex', flex: 1, width: panelW, paddingTop: insets.top, paddingBottom: insets.bottom }}>
           <View style={[styles.header, { paddingHorizontal: pad }]}>
             <VideoTile />
@@ -383,14 +384,14 @@ export function ReviewVideosSheet({ visible, onClose }: { visible: boolean; onCl
 export const ReviewVideosOverlay = ReviewVideosSheet;
 
 const styles = StyleSheet.create({
-  panel: { backgroundColor: '#F2F2F7', overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 30, shadowOffset: { width: 0, height: 12 }, elevation: 24 },
+  panel: { backgroundColor: lightColors.bg, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 30, shadowOffset: { width: 0, height: 12 }, elevation: 24 },
   grabber: { alignSelf: 'center', width: 38, height: 5, borderRadius: 3, backgroundColor: 'rgba(60,60,67,0.3)', marginTop: 8 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 16, paddingBottom: 6 },
   hTitle: { fontSize: 22, fontWeight: '800', color: INK, letterSpacing: -0.4 },
   hSub: { fontSize: 13, color: SUB, marginTop: 1 },
   close: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(118,118,128,0.14)', alignItems: 'center', justifyContent: 'center' },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, borderRadius: 12, backgroundColor: 'rgba(118,118,128,0.12)', paddingHorizontal: 12, marginTop: 8 },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 10, shadowColor: '#000', shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  card: { backgroundColor: lightColors.surface, borderRadius: 18, padding: 10, borderWidth: StyleSheet.hairlineWidth, borderColor: glass.edge, ...glass.shadow },
   thumb: { borderRadius: 12, overflow: 'hidden', backgroundColor: '#1C1C1E', alignItems: 'center', justifyContent: 'center' },
   cardPlay: { width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.93)', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4 },
   newBadge: { position: 'absolute', top: 8, left: 8, backgroundColor: '#FF3B30', borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2 },

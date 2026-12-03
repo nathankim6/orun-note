@@ -1,4 +1,4 @@
-import Svg, { G, Path } from 'react-native-svg';
+import Svg, { G, Path, Rect } from 'react-native-svg';
 import { ios } from '@/theme';
 
 export type TabIconName = 'library' | 'homework' | 'settings' | 'admin';
@@ -25,10 +25,15 @@ const symbols: Record<TabIconName, { shape: string; detail: string }> = {
 
 export function TabIcon({ name, focused, size = 24 }: { name: TabIconName; focused: boolean; size?: number }) {
   const { shape, detail } = symbols[name];
+  const tile = size >= 26;
+  const cool = name === 'homework' || name === 'settings';
+  const tint = cool ? '#EDE8F1' : '#E4EDE5';
+  const stroke = focused || !cool ? ios.blue : '#796B88';
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
-      <G stroke={focused ? ios.blue : ios.secondaryLabel} strokeWidth={focused ? 1.9 : 1.65} strokeLinejoin="round" strokeLinecap="round">
-        <Path d={shape} fill={focused ? '#DBE5FF' : 'none'} />
+    <Svg width={size} height={size} viewBox={tile ? '0 0 32 32' : '0 0 24 24'} accessible={false}>
+      {tile ? <Rect x={0.5} y={0.5} width={31} height={31} rx={9} fill={focused ? '#D6E5D8' : tint} /> : null}
+      <G transform={tile ? 'translate(4 4)' : undefined} stroke={stroke} strokeWidth={focused ? 1.85 : 1.65} strokeLinejoin="round" strokeLinecap="round">
+        <Path d={shape} fill={focused ? '#D8E7DA' : 'none'} />
         <Path d={detail} fill="none" />
       </G>
     </Svg>

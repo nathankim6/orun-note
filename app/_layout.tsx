@@ -35,13 +35,8 @@ if (Platform.OS === 'web' && typeof document !== 'undefined' && !document.getEle
   const st = document.createElement('style'); st.id = 'orun-web-css';
   st.textContent = `
     html, body { overscroll-behavior: none; }
-    #entry-art {
-      mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent),
-                  linear-gradient(to bottom, transparent, black 9%, black 87%, transparent);
-      mask-composite: intersect;
-    }
     :is(button, a, input, textarea, select, [tabindex], [role="button"], [role="switch"], [role="tab"]):focus-visible {
-      outline: 2px solid #294DCA !important;
+      outline: 2px solid #436B59 !important;
       outline-offset: -2px;
     }
     @media (prefers-reduced-transparency: reduce), (forced-colors: active) {

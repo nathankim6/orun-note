@@ -15,7 +15,7 @@ export default function HomeworkTab() {
   useEffect(() => { load(); }, [role, student?.code]);
   if (session === undefined) return <GlassBackground><View style={styles.loading}><Glass radius={22} border><View style={styles.loadingCard}><ActivityIndicator color={colors.primary} /><Text accessibilityLiveRegion="polite" style={[type.subhead, { color: colors.text }]}>홈워크에 연결하는 중…</Text></View></Glass></View></GlassBackground>;
   return (
-    <View style={{ flex: 1, backgroundColor: '#fff' }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
       {err && <Pressable accessibilityRole="button" accessibilityLabel="학생 정보 확인 다시 시도" onPress={load} style={({ pressed }) => [styles.retry, { opacity: pressed ? 0.76 : 1 }]}>
         <Ionicons name="alert-circle-outline" size={21} color={ios.orange} />
         <View style={{ flex: 1 }}><Text style={[type.footnote, { fontWeight: '600', color: colors.text }]}>학생 정보를 확인하지 못했어요</Text><Text style={[type.caption, { color: colors.textMuted, marginTop: 2 }]}>{err} · 홈워크에서 직접 로그인할 수 있어요.</Text></View>

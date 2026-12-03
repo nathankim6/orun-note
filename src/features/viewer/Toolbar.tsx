@@ -236,7 +236,7 @@ export function Toolbar({ onStylusDial, cfg, onCfg, onCfgReplace, onUndo, onRedo
               </View>
               <View style={styles.cardRow}>
                 <Text style={styles.rowLbl}>굵기</Text>{widthSlider}
-                <View style={{ flexDirection: 'row', gap: 4 }}>{(cfg.tool === 'highlighter' ? [8, 14, 24] : [0.7, 1.5, 3]).map((w) => <Pressable key={w} accessibilityLabel={`굵기 ${w}`} hitSlop={3} onPress={() => onCfg({ width: w })} style={({ pressed }) => [styles.sizeDot, Math.abs(cfg.width - w) < 0.05 && { borderColor: lightColors.primary, backgroundColor: 'rgba(0,122,255,0.08)' }, pressed && { transform: [{ scale: 0.9 }] }]}><View style={{ width: Math.min(18, 3 + w * (cfg.tool === 'highlighter' ? 0.6 : 3)), height: Math.min(18, 3 + w * (cfg.tool === 'highlighter' ? 0.6 : 3)), borderRadius: 9, backgroundColor: cfg.color, opacity: cfg.tool === 'highlighter' ? 0.6 : 1 }} /></Pressable>)}</View>
+                <View style={{ flexDirection: 'row', gap: 4 }}>{(cfg.tool === 'highlighter' ? [8, 14, 24] : [0.7, 1.5, 3]).map((w) => <Pressable key={w} accessibilityLabel={`굵기 ${w}`} hitSlop={3} onPress={() => onCfg({ width: w })} style={({ pressed }) => [styles.sizeDot, Math.abs(cfg.width - w) < 0.05 && { borderColor: lightColors.primary, backgroundColor: lightColors.primarySoft }, pressed && { transform: [{ scale: 0.9 }] }]}><View style={{ width: Math.min(18, 3 + w * (cfg.tool === 'highlighter' ? 0.6 : 3)), height: Math.min(18, 3 + w * (cfg.tool === 'highlighter' ? 0.6 : 3)), borderRadius: 9, backgroundColor: cfg.color, opacity: cfg.tool === 'highlighter' ? 0.6 : 1 }} /></Pressable>)}</View>
               </View>
               {cfg.tool === 'highlighter' && <View style={styles.cardRow}><Text style={styles.rowLbl}>투명도</Text>{opacitySlider}<Text style={{ width: 36, fontSize: 11, color: '#8E8E93', textAlign: 'right' }}>{Math.round(cfg.opacity * 100)}%</Text></View>}
               {colorRow(cfg.tool === 'highlighter' ? HL_PALETTE : PALETTE)}
@@ -301,10 +301,10 @@ const styles = StyleSheet.create({
   swatchIn: { width: 19, height: 19, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(0,0,0,0.15)' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, height: 30, borderRadius: 15, backgroundColor: lightColors.surfaceAlt, marginBottom: 17 },
   chipActive: { backgroundColor: lightColors.primarySoft },
-  chipText: { fontSize: 12, fontWeight: '600', color: '#3A3A3C' },
-  card: { ...frostedStyle, backgroundColor: glass.navigation, borderRadius: 20, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10, gap: 8, shadowColor: '#26395C', shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 12, borderWidth: 1, borderColor: glass.edge },
+  chipText: { fontSize: 12, fontWeight: '600', color: lightColors.text },
+  card: { ...frostedStyle, backgroundColor: glass.navigation, borderRadius: 20, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10, gap: 8, shadowColor: '#423B43', shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 12, borderWidth: 1, borderColor: glass.edge },
   cardRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 32 },
-  rowLbl: { width: 44, fontSize: 12, fontWeight: '600', color: '#3C3C43' },
+  rowLbl: { width: 44, fontSize: 12, fontWeight: '600', color: lightColors.textMuted },
   closeBtn: { width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.06)', alignItems: 'center', justifyContent: 'center' },
   sizeDot: { width: 28, height: 28, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(0,0,0,0.1)', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
   spectrumBtn: { backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(0,0,0,0.14)' },
@@ -320,7 +320,7 @@ const styles = StyleSheet.create({
   seg: { flexDirection: 'row', backgroundColor: 'rgba(0,0,0,0.06)', borderRadius: 10, padding: 3, gap: 2 }, segItem: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, height: 28, borderRadius: 8 },
   fav: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 26, minWidth: 32, paddingHorizontal: 6, borderRadius: 8, borderWidth: 1.5, borderColor: 'rgba(0,0,0,0.1)', backgroundColor: '#fff', justifyContent: 'center' },
   favDel: { position: 'absolute', top: -7, right: -7, width: 17, height: 17, borderRadius: 9, backgroundColor: '#FF3B30', borderWidth: 1.5, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  favEditBtn: { height: 28, paddingHorizontal: 10, borderRadius: 8, backgroundColor: 'rgba(0,122,255,0.10)', alignItems: 'center', justifyContent: 'center' },
+  favEditBtn: { height: 28, paddingHorizontal: 10, borderRadius: 8, backgroundColor: lightColors.primarySoft, alignItems: 'center', justifyContent: 'center' },
   cSw: { width: 24, height: 24, borderRadius: 12 },
-  ghostBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, height: 30, borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.05)' }, lbl: { fontSize: 12, fontWeight: '600', color: '#5B6578' },
+  ghostBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, height: 30, borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.05)' }, lbl: { fontSize: 12, fontWeight: '600', color: lightColors.textMuted },
 });

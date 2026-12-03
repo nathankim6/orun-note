@@ -15,7 +15,7 @@ export function PageHeader({ title, right, back, subtitle, children, contentMaxW
   const { colors } = useTheme(); const insets = useSafeAreaInsets(); const router = useRouter(); const { width } = useContentSize(); const m = useMargin(); const narrow = width < 560;
   const stackActions = !!right && width < 430;
   return (
-    <View style={{ paddingTop: insets.top + (narrow ? 12 : 25), paddingHorizontal: m, paddingBottom: narrow ? 12 : 18 }}>
+    <View style={{ paddingTop: (width >= 1000 ? 0 : insets.top) + (narrow ? 12 : 25), paddingHorizontal: m, paddingBottom: narrow ? 12 : 18 }}>
       <View style={contentMaxWidth ? { width: '100%', maxWidth: contentMaxWidth, alignSelf: 'center' } : null}>
       {back && (
         <Pressable accessibilityRole="button" accessibilityLabel="뒤로" onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))} hitSlop={8} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', marginLeft: -8, height: 40, opacity: pressed ? 0.4 : 1 })}>

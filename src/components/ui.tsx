@@ -38,9 +38,9 @@ export function Card({ children, style, onPress, padded = true }: { children: Re
 export function Button({ title, onPress, variant = 'primary', icon, disabled, loading, style, small, accessibilityLabel }: { title: string; onPress?: () => void; variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'outline'; icon?: IoniconName; disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle>; small?: boolean; accessibilityLabel?: string }) {
   const map = {
     primary: { bg: ios.blue, pressed: ios.bluePressed, fg: '#FFFFFF' },
-    danger: { bg: ios.red, pressed: '#D70015', fg: '#FFFFFF' },
-    secondary: { bg: '#E3EAFC', pressed: '#CFDBF9', fg: ios.blue },
-    ghost: { bg: 'transparent', pressed: '#E3EAFC', fg: ios.blue },
+    danger: { bg: ios.red, pressed: '#88363D', fg: '#FFFFFF' },
+    secondary: { bg: '#E4EDE4', pressed: '#D0E1D4', fg: ios.bluePressed },
+    ghost: { bg: 'transparent', pressed: '#E4EDE4', fg: ios.bluePressed },
     outline: { bg: ios.tertiaryFill, pressed: ios.fill, fg: ios.blue },
   }[variant];
   return (
@@ -91,8 +91,8 @@ export function Chip({ label, active, onPress, icon, color }: { label: string; a
 export function Badge({ label, tone = 'neutral' }: { label: string; tone?: 'neutral' | 'success' | 'danger' | 'info' | 'accent' | 'primary' }) {
   const { colors } = useTheme();
   const map = {
-    neutral: [ios.tertiaryFill, colors.textMuted], success: [colors.successSoft, '#248A3D'], danger: [colors.dangerSoft, '#D70015'],
-    info: [colors.infoSoft, ios.blue], accent: ['rgba(255,149,0,0.14)', '#C93400'], primary: [colors.primarySoft, ios.blue],
+    neutral: [ios.tertiaryFill, colors.textMuted], success: [colors.successSoft, '#456950'], danger: [colors.dangerSoft, '#913F49'],
+    info: [colors.infoSoft, ios.bluePressed], accent: ['#F6EBDB', '#855A30'], primary: [colors.primarySoft, ios.bluePressed],
   } as const;
   const [bg, fg] = map[tone];
   return <View style={[styles.badge, { backgroundColor: bg }]}><Text style={[type.caption2, { color: fg, fontWeight: '600' }]}>{label}</Text></View>;
@@ -197,14 +197,17 @@ export function Cell({ children, style, grouped, separator, inset = 0, onPress }
 (Cell as any).acceptsGroupProps = true;
 
 /**
- * Settings-style row. `iconColor` → white glyph in a 29pt rounded colored square; otherwise a tinted glyph.
+ * Settings-style row. An icon color adds a matching tinted tile behind the symbol.
  * Outside a Group it renders as a plain list row (used by sheets/menus).
  */
 export function ListItem({ title, subtitle, icon, iconColor, right, onPress, danger, value, grouped, separator = true, chevron, tint, accessibilityLabel }: { title: string; subtitle?: string; icon?: IoniconName; iconColor?: string; right?: React.ReactNode; onPress?: () => void; danger?: boolean; value?: string; grouped?: boolean; separator?: boolean; chevron?: boolean; tint?: string; accessibilityLabel?: string }) {
   const { colors } = useTheme();
   const padH = grouped ? 16 : 4; const textLeft = padH + (icon ? 29 + 14 : 0);
   const glyph = icon ? (iconColor
-    ? <View style={{ width: 29, height: 29, borderRadius: 7, backgroundColor: danger ? ios.red : iconColor, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={icon} size={17} color="#fff" /></View>
+    ? <View style={styles.rowIcon}>
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: danger ? ios.red : iconColor, opacity: 0.14 }]} />
+        <Ionicons name={icon} size={17} color={danger ? ios.red : iconColor} />
+      </View>
     : <View style={{ width: 29, alignItems: 'center' }}><Ionicons name={icon} size={22} color={danger ? ios.red : colors.primary} /></View>) : null;
   const showChevron = chevron ?? (!!onPress && right === undefined);
   const rowStyle: ViewStyle = { flexDirection: 'row', alignItems: 'center', minHeight: subtitle ? 58 : 46, paddingHorizontal: padH, paddingVertical: 9, gap: 14 };
@@ -284,7 +287,7 @@ export function Dialog({ visible, title, message, onClose, actions }: { visible:
   const { colors } = useTheme(); const row = actions.length === 2;
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <View style={[styles.center, { backgroundColor: 'rgba(0,0,0,0.22)' }]}>
+      <View style={[styles.center, { backgroundColor: colors.overlay }]}>
         <View style={[styles.alert, styles.sheetShadow]}>
           <View style={{ paddingTop: 20, paddingBottom: 18, paddingHorizontal: 18, alignItems: 'center' }}>
             <Text style={[type.h3, { color: colors.text, textAlign: 'center' }]}>{title}</Text>
@@ -333,7 +336,8 @@ const styles = StyleSheet.create({
   iconBtn: { width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   chip: { flexDirection: 'row', alignItems: 'center', minHeight: 40, borderWidth: 1, paddingHorizontal: 14, borderRadius: 999, marginRight: 7 },
   badge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, alignSelf: 'flex-start' },
-  input: { borderWidth: 1, borderRadius: radius.md, backgroundColor: '#F7F9FE', paddingHorizontal: 14, minHeight: 46, paddingVertical: 10, fontSize: 16 },
+  rowIcon: { width: 29, height: 29, borderRadius: 8, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  input: { borderWidth: 1, borderRadius: radius.md, backgroundColor: '#FCFBF8', paddingHorizontal: 14, minHeight: 46, paddingVertical: 10, fontSize: 16 },
   search: { flexDirection: 'row', alignItems: 'center', minHeight: 46, borderWidth: 1, borderColor: glass.edge, borderRadius: radius.lg, backgroundColor: glass.panel, paddingHorizontal: 12 },
   clearSearch: { width: 32, height: 36, justifyContent: 'center', alignItems: 'center', borderRadius: 8 },
   segOn: { backgroundColor: '#FFFFFF', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
@@ -343,7 +347,7 @@ const styles = StyleSheet.create({
   sheetHeader: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   sheetShadow: { shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 12 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  alert: { width: 300, maxWidth: '100%', borderRadius: 14, backgroundColor: 'rgba(250,250,252,0.98)', overflow: 'hidden' },
+  alert: { width: 300, maxWidth: '100%', borderRadius: 18, backgroundColor: 'rgba(255,254,251,0.98)', overflow: 'hidden' },
   toast: { position: 'absolute', bottom: 40, left: 0, right: 0, alignItems: 'center', zIndex: 100, paddingHorizontal: 24 },
   toastPill: { backgroundColor: 'rgba(28,28,30,0.92)', paddingHorizontal: 18, paddingVertical: 11, borderRadius: 999, maxWidth: 560 },
 });
