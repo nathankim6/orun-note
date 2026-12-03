@@ -3,7 +3,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Pressable, Text, ScrollView, StyleSheet, Image } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useTheme, useContentSize } from '@/theme';
+import { glass, lightColors, useTheme, useContentSize } from '@/theme';
+import { frostedStyle } from '@/components/Glass';
 import { Tool, ShapeKind } from '@/data/types';
 import { ToolConfig } from './ink';
 import { Row, Toggle, Dialog } from '@/components/ui';
@@ -134,16 +135,16 @@ export function Toolbar({ onStylusDial, cfg, onCfg, onCfgReplace, onUndo, onRedo
   const penColor = cfg.tool === 'pen' ? cfg.color : viewer.toolPresets?.pen?.color ?? '#1C1C1E';
   const hlColor = cfg.tool === 'highlighter' ? cfg.color : viewer.toolPresets?.highlighter?.color ?? '#FACC15';
   const pencilColor = cfg.tool === 'pencil' ? cfg.color : viewer.toolPresets?.pencil?.color ?? '#1C1C1E';
-  const roundBtn = (label: string, icon: any, onPress?: () => void, disabled?: boolean) => <Pressable accessibilityLabel={label} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.roundBtn, pressed && { opacity: 0.55 }]}><Ionicons name={icon} size={18} color={disabled ? '#C7C7CC' : '#1C1C1E'} /></Pressable>;
-  const iconBtn = (label: string, name: any, lib: 'ion' | 'mci', active: boolean, onPress?: () => void) => <Pressable accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.iconBtn, active && styles.iconBtnActive, pressed && { opacity: 0.55 }]}>{lib === 'mci' ? <MaterialCommunityIcons name={name} size={21} color={active ? '#007AFF' : '#1C1C1E'} /> : <Ionicons name={name} size={21} color={active ? '#007AFF' : '#1C1C1E'} />}</Pressable>;
-  const chip = (label: string, text: string, icon: any, active: boolean, onPress?: () => void) => <Pressable accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.chip, active && styles.chipActive, pressed && { opacity: 0.6 }]}><MaterialCommunityIcons name={icon} size={15} color={active ? '#007AFF' : '#3A3A3C'} />{winW >= 1100 ? <Text style={[styles.chipText, active && { color: '#007AFF' }]}>{text}</Text> : null}</Pressable>;
+  const roundBtn = (label: string, icon: any, onPress?: () => void, disabled?: boolean) => <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.roundBtn, pressed && { opacity: 0.55 }]}><Ionicons name={icon} size={18} color={disabled ? lightColors.textFaint : lightColors.text} /></Pressable>;
+  const iconBtn = (label: string, name: any, lib: 'ion' | 'mci', active: boolean, onPress?: () => void) => <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.iconBtn, active && styles.iconBtnActive, pressed && { opacity: 0.55 }]}>{lib === 'mci' ? <MaterialCommunityIcons name={name} size={21} color={active ? lightColors.primary : lightColors.text} /> : <Ionicons name={name} size={21} color={active ? lightColors.primary : lightColors.text} />}</Pressable>;
+  const chip = (label: string, text: string, icon: any, active: boolean, onPress?: () => void) => <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.chip, active && styles.chipActive, pressed && { opacity: 0.6 }]}><MaterialCommunityIcons name={icon} size={15} color={active ? lightColors.primary : lightColors.text} />{winW >= 1100 ? <Text style={[styles.chipText, active && { color: lightColors.primary }]}>{text}</Text> : null}</Pressable>;
   const favs = viewer.favoritePens ?? [];
   const removeFav = (i: number) => { const next = favs.filter((_, j) => j !== i); settings.setViewer({ favoritePens: next }); if (!next.length) setFavEdit(false); };
   const favRow = (
     <View style={[styles.cardRow, { flexWrap: 'wrap', minHeight: 28 }]}><Ionicons name="star-outline" size={14} color="#8E8E93" />
-      {favs.map((f, i) => <Pressable key={i} accessibilityLabel={favEdit ? `즐겨찾는 펜 ${i + 1} 삭제` : `즐겨찾는 펜 ${i + 1}`} onPress={() => { if (favEdit) { removeFav(i); return; } onCfg({ tool: f.tool as Tool, color: f.color, width: f.width, opacity: f.opacity }); setPanel(null); /* picked a favourite: close the card and write right away */ }} onLongPress={() => setFavEdit(true)} style={({ pressed }) => [styles.fav, !favEdit && cfg.tool === f.tool && cfg.color === f.color && cfg.width === f.width && { borderColor: '#007AFF' }, favEdit && { borderColor: 'rgba(255,59,48,0.45)' }, pressed && { transform: [{ scale: 0.92 }] }]}><MaterialCommunityIcons name={f.tool === 'highlighter' ? 'marker' : f.tool === 'pencil' ? 'pencil' : 'pen'} size={11} color="#8E8E93" /><View style={{ width: Math.min(14, 3 + f.width * (f.tool === 'highlighter' ? 0.4 : 1.2)), height: Math.min(14, 3 + f.width * (f.tool === 'highlighter' ? 0.4 : 1.2)), borderRadius: 7, backgroundColor: f.color, opacity: f.tool === 'highlighter' ? 0.7 : 1 }} />{favEdit && <View pointerEvents="none" style={styles.favDel}><Ionicons name="close" size={10} color="#fff" /></View>}</Pressable>)}
+      {favs.map((f, i) => <Pressable key={i} accessibilityLabel={favEdit ? `즐겨찾는 펜 ${i + 1} 삭제` : `즐겨찾는 펜 ${i + 1}`} onPress={() => { if (favEdit) { removeFav(i); return; } onCfg({ tool: f.tool as Tool, color: f.color, width: f.width, opacity: f.opacity }); setPanel(null); /* picked a favourite: close the card and write right away */ }} onLongPress={() => setFavEdit(true)} style={({ pressed }) => [styles.fav, !favEdit && cfg.tool === f.tool && cfg.color === f.color && cfg.width === f.width && { borderColor: lightColors.primary }, favEdit && { borderColor: 'rgba(255,59,48,0.45)' }, pressed && { transform: [{ scale: 0.92 }] }]}><MaterialCommunityIcons name={f.tool === 'highlighter' ? 'marker' : f.tool === 'pencil' ? 'pencil' : 'pen'} size={11} color="#8E8E93" /><View style={{ width: Math.min(14, 3 + f.width * (f.tool === 'highlighter' ? 0.4 : 1.2)), height: Math.min(14, 3 + f.width * (f.tool === 'highlighter' ? 0.4 : 1.2)), borderRadius: 7, backgroundColor: f.color, opacity: f.tool === 'highlighter' ? 0.7 : 1 }} />{favEdit && <View pointerEvents="none" style={styles.favDel}><Ionicons name="close" size={10} color="#fff" /></View>}</Pressable>)}
       {!favEdit && favs.length < 8 && <Pressable accessibilityLabel="즐겨찾는 펜 추가" onPress={() => settings.setViewer({ favoritePens: [...favs, { tool: cfg.tool, color: cfg.color, width: cfg.width, opacity: cfg.opacity, fixed: cfg.tool === 'pen' ? true : undefined }] })} style={[styles.fav, { borderStyle: 'dashed' }]}><Ionicons name="add" size={14} color="#8E8E93" /></Pressable>}
-      {favs.length > 0 && <Pressable accessibilityLabel={favEdit ? '즐겨찾기 편집 완료' : '즐겨찾기 편집'} onPress={() => setFavEdit((v) => !v)} style={({ pressed }) => [styles.favEditBtn, favEdit && { backgroundColor: '#007AFF' }, pressed && { opacity: 0.6 }]}><Text style={{ fontSize: 12, fontWeight: '700', color: favEdit ? '#fff' : '#007AFF' }}>{favEdit ? '완료' : '편집'}</Text></Pressable>}
+      {favs.length > 0 && <Pressable accessibilityLabel={favEdit ? '즐겨찾기 편집 완료' : '즐겨찾기 편집'} onPress={() => setFavEdit((v) => !v)} style={({ pressed }) => [styles.favEditBtn, favEdit && { backgroundColor: lightColors.primary }, pressed && { opacity: 0.6 }]}><Text style={{ fontSize: 12, fontWeight: '700', color: favEdit ? '#fff' : lightColors.primary }}>{favEdit ? '완료' : '편집'}</Text></Pressable>}
       {favEdit && <Text style={{ fontSize: 11, color: '#8E8E93' }}>지울 펜을 누르세요</Text>}
     </View>
   );
@@ -155,8 +156,8 @@ export function Toolbar({ onStylusDial, cfg, onCfg, onCfgReplace, onUndo, onRedo
       <View style={{ gap: 8 }}>
         <View style={[styles.cardRow, { minHeight: 28 }]}>
           <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 5, alignItems: 'center' }}>
-            {swatches.map((c) => { const sel = c === cfg.color.toUpperCase(); return <Pressable key={c} accessibilityLabel={`색상 ${c}`} accessibilityState={{ selected: sel }} hitSlop={3} onPress={() => onCfg({ color: c })} style={({ pressed }) => [styles.cSw, { backgroundColor: c, borderWidth: sel ? 3 : 1, borderColor: sel ? '#007AFF' : 'rgba(0,0,0,0.14)' }, pressed && { transform: [{ scale: 0.88 }] }]} />; })}
-            <Pressable accessibilityLabel={spectrum ? '색상표 접기' : '다른 색 고르기'} accessibilityState={{ expanded: spectrum }} hitSlop={3} onPress={() => setSpectrum((v) => !v)} style={({ pressed }) => [styles.cSw, styles.spectrumBtn, spectrum && { borderColor: '#007AFF', borderWidth: 2 }, pressed && { transform: [{ scale: 0.88 }] }]}><Ionicons name="color-palette-outline" size={14} color={spectrum ? '#007AFF' : '#3C3C43'} /></Pressable>
+            {swatches.map((c) => { const sel = c === cfg.color.toUpperCase(); return <Pressable key={c} accessibilityLabel={`색상 ${c}`} accessibilityState={{ selected: sel }} hitSlop={3} onPress={() => onCfg({ color: c })} style={({ pressed }) => [styles.cSw, { backgroundColor: c, borderWidth: sel ? 3 : 1, borderColor: sel ? lightColors.primary : 'rgba(0,0,0,0.14)' }, pressed && { transform: [{ scale: 0.88 }] }]} />; })}
+            <Pressable accessibilityLabel={spectrum ? '색상표 접기' : '다른 색 고르기'} accessibilityState={{ expanded: spectrum }} hitSlop={3} onPress={() => setSpectrum((v) => !v)} style={({ pressed }) => [styles.cSw, styles.spectrumBtn, spectrum && { borderColor: lightColors.primary, borderWidth: 2 }, pressed && { transform: [{ scale: 0.88 }] }]}><Ionicons name="color-palette-outline" size={14} color={spectrum ? lightColors.primary : '#3C3C43'} /></Pressable>
           </View>
         </View>
         {spectrum && <GradientPalette color={cfg.color} onChange={(c) => onCfg({ color: c })} width={Math.min(cardW - 32, 500)} height={cfg.tool === 'highlighter' ? 56 : 84} pastelOnly={cfg.tool === 'highlighter'} />}
@@ -186,7 +187,7 @@ export function Toolbar({ onStylusDial, cfg, onCfg, onCfgReplace, onUndo, onRedo
     <View pointerEvents="box-none">
       <View style={styles.bar}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.barContent}>
-          <Pressable accessibilityLabel="뒤로가기" onPress={onBack} style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.55 }]}><Ionicons name="chevron-back" size={26} color="#007AFF" /><Image source={require('../../../assets/orun-mark.png')} style={{ width: 26, height: 26, borderRadius: 7 }} /></Pressable>
+          <Pressable accessibilityLabel="뒤로가기" onPress={onBack} style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.55 }]}><Ionicons name="chevron-back" size={26} color={lightColors.primary} /><Image source={require('../../../assets/orun-mark.png')} style={{ width: 26, height: 26, borderRadius: 7 }} /></Pressable>
           {roundBtn('되돌리기', 'arrow-undo', onUndo, !canUndo)}
           {roundBtn('다시하기', 'arrow-redo', onRedo, !canRedo)}
           {!readOnly && <>
@@ -196,11 +197,11 @@ export function Toolbar({ onStylusDial, cfg, onCfg, onCfgReplace, onUndo, onRedo
               {toolBtn('highlighter', '형광펜', cfg.tool === 'highlighter', () => pick('highlighter'), hlColor)}
               {toolBtn('eraser', '지우개', isEraser, () => pick(cfg.tool === 'vectorEraser' ? 'vectorEraser' : 'eraser'))}
               {toolBtn('lasso', '올가미', cfg.tool === 'lasso', () => pick('lasso'))}
-              {toolBtn('select', '선택', cfg.tool === 'select', () => pick('select'), '#007AFF')}
+              {toolBtn('select', '선택', cfg.tool === 'select', () => pick('select'), lightColors.primary)}
             </View>
             <View style={styles.colorGrid}>
               {quick.map((c, i) => { const sel = c.toUpperCase() === cfg.color.toUpperCase(); return <Pressable key={i} accessibilityLabel={`대표색 ${i + 1}`} onPress={() => { if (sel) openPanel(panel === 'color' ? null : 'color'); else onCfg({ color: c }); }} onLongPress={() => setFav(i, cfg.color)} style={[styles.swatch, sel && { borderColor: c.toUpperCase() === '#FFFFFF' ? '#C7C7CC' : c }]}><View style={[styles.swatchIn, { backgroundColor: c }]} /></Pressable>; })}
-              <Pressable accessibilityLabel="색상 선택" onPress={() => openPanel(panel === 'color' ? null : 'color')} style={[styles.swatch, panel === 'color' && { borderColor: '#007AFF' }]}><ColorWheel size={20} /></Pressable>
+              <Pressable accessibilityLabel="색상 선택" onPress={() => openPanel(panel === 'color' ? null : 'color')} style={[styles.swatch, panel === 'color' && { borderColor: lightColors.primary }]}><ColorWheel size={20} /></Pressable>
             </View>
             {iconBtn('도형', 'shape-outline', 'mci', cfg.tool === 'shape', () => pick('shape'))}
             {iconBtn('텍스트', 'format-text', 'mci', cfg.tool === 'text', () => pick('text'))}
@@ -235,7 +236,7 @@ export function Toolbar({ onStylusDial, cfg, onCfg, onCfgReplace, onUndo, onRedo
               </View>
               <View style={styles.cardRow}>
                 <Text style={styles.rowLbl}>굵기</Text>{widthSlider}
-                <View style={{ flexDirection: 'row', gap: 4 }}>{(cfg.tool === 'highlighter' ? [8, 14, 24] : [0.7, 1.5, 3]).map((w) => <Pressable key={w} accessibilityLabel={`굵기 ${w}`} hitSlop={3} onPress={() => onCfg({ width: w })} style={({ pressed }) => [styles.sizeDot, Math.abs(cfg.width - w) < 0.05 && { borderColor: '#007AFF', backgroundColor: 'rgba(0,122,255,0.08)' }, pressed && { transform: [{ scale: 0.9 }] }]}><View style={{ width: Math.min(18, 3 + w * (cfg.tool === 'highlighter' ? 0.6 : 3)), height: Math.min(18, 3 + w * (cfg.tool === 'highlighter' ? 0.6 : 3)), borderRadius: 9, backgroundColor: cfg.color, opacity: cfg.tool === 'highlighter' ? 0.6 : 1 }} /></Pressable>)}</View>
+                <View style={{ flexDirection: 'row', gap: 4 }}>{(cfg.tool === 'highlighter' ? [8, 14, 24] : [0.7, 1.5, 3]).map((w) => <Pressable key={w} accessibilityLabel={`굵기 ${w}`} hitSlop={3} onPress={() => onCfg({ width: w })} style={({ pressed }) => [styles.sizeDot, Math.abs(cfg.width - w) < 0.05 && { borderColor: lightColors.primary, backgroundColor: 'rgba(0,122,255,0.08)' }, pressed && { transform: [{ scale: 0.9 }] }]}><View style={{ width: Math.min(18, 3 + w * (cfg.tool === 'highlighter' ? 0.6 : 3)), height: Math.min(18, 3 + w * (cfg.tool === 'highlighter' ? 0.6 : 3)), borderRadius: 9, backgroundColor: cfg.color, opacity: cfg.tool === 'highlighter' ? 0.6 : 1 }} /></Pressable>)}</View>
               </View>
               {cfg.tool === 'highlighter' && <View style={styles.cardRow}><Text style={styles.rowLbl}>투명도</Text>{opacitySlider}<Text style={{ width: 36, fontSize: 11, color: '#8E8E93', textAlign: 'right' }}>{Math.round(cfg.opacity * 100)}%</Text></View>}
               {colorRow(cfg.tool === 'highlighter' ? HL_PALETTE : PALETTE)}
@@ -254,13 +255,13 @@ export function Toolbar({ onStylusDial, cfg, onCfg, onCfgReplace, onUndo, onRedo
             </>}
             {panel === 'text' && <>
               <View style={styles.cardRow}><Seg items={TEXT_FONTS.map((f) => ({ k: f.k, label: f.label }))} value={textFont} onChange={(k) => onTextFont?.(k)} /></View>
-              <View style={styles.cardRow}><Text style={styles.rowLbl}>크기</Text><Text style={{ fontSize: 11, color: '#8E8E93' }}>가</Text><DragSlider min={8} max={48} step={1} value={cfg.width} onChange={(v) => onCfg({ width: Math.round(v) })} fill="#007AFF" thumb="#007AFF" /><Text style={{ fontSize: 19, color: '#8E8E93' }}>가</Text></View>
+              <View style={styles.cardRow}><Text style={styles.rowLbl}>크기</Text><Text style={{ fontSize: 11, color: '#8E8E93' }}>가</Text><DragSlider min={8} max={48} step={1} value={cfg.width} onChange={(v) => onCfg({ width: Math.round(v) })} fill={lightColors.primary} thumb={lightColors.primary} /><Text style={{ fontSize: 19, color: '#8E8E93' }}>가</Text></View>
               <View style={styles.cardRow}><Text numberOfLines={1} style={{ fontSize: Math.min(28, cfg.width), color: cfg.color, fontFamily: TEXT_FONTS.find((f) => f.k === textFont)?.family }}>가나다 Abc</Text></View>
             </>}
             {panel === 'color' && <>
-              <View style={[styles.cardRow, { flexWrap: 'wrap', gap: 7 }]}>{PALETTE.map((c) => <Pressable key={c} accessibilityLabel={`색상 ${c}`} onPress={() => onCfg({ color: c })} style={({ pressed }) => ({ width: 28, height: 28, borderRadius: 14, backgroundColor: c, borderWidth: c.toUpperCase() === cfg.color.toUpperCase() ? 3 : 1, borderColor: c.toUpperCase() === cfg.color.toUpperCase() ? '#007AFF' : 'rgba(0,0,0,0.12)', transform: [{ scale: pressed ? 0.88 : 1 }] })} />)}</View>
+              <View style={[styles.cardRow, { flexWrap: 'wrap', gap: 7 }]}>{PALETTE.map((c) => <Pressable key={c} accessibilityLabel={`색상 ${c}`} onPress={() => onCfg({ color: c })} style={({ pressed }) => ({ width: 28, height: 28, borderRadius: 14, backgroundColor: c, borderWidth: c.toUpperCase() === cfg.color.toUpperCase() ? 3 : 1, borderColor: c.toUpperCase() === cfg.color.toUpperCase() ? lightColors.primary : 'rgba(0,0,0,0.12)', transform: [{ scale: pressed ? 0.88 : 1 }] })} />)}</View>
               <View style={[styles.cardRow, { alignItems: 'flex-start' }]}><View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: cfg.color, borderWidth: 3, borderColor: '#fff', shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 2 }} /><GradientPalette color={cfg.color} onChange={(c) => onCfg({ color: c })} width={Math.min(cardW - 32 - 44, 460)} height={104} /></View>
-              <View style={styles.cardRow}><Text style={[styles.rowLbl, { width: undefined }]}>대표색에 저장</Text><Row gap={6}>{quick.map((c, i) => <Pressable key={i} accessibilityLabel={`대표색 ${i + 1}에 저장`} onPress={() => setFav(i, cfg.color)} style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: c, borderWidth: 2, borderColor: c.toUpperCase() === cfg.color.toUpperCase() ? '#007AFF' : '#fff', shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } }} />)}</Row></View>
+              <View style={styles.cardRow}><Text style={[styles.rowLbl, { width: undefined }]}>대표색에 저장</Text><Row gap={6}>{quick.map((c, i) => <Pressable key={i} accessibilityLabel={`대표색 ${i + 1}에 저장`} onPress={() => setFav(i, cfg.color)} style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: c, borderWidth: 2, borderColor: c.toUpperCase() === cfg.color.toUpperCase() ? lightColors.primary : '#fff', shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } }} />)}</Row></View>
               {!isEraser && <View style={styles.cardRow}><Text style={styles.rowLbl}>투명도</Text>{opacitySlider}</View>}
             </>}
             {panel === 'snap' && <>
@@ -287,21 +288,21 @@ export function Toolbar({ onStylusDial, cfg, onCfg, onCfgReplace, onUndo, onRedo
   );
 }
 const styles = StyleSheet.create({
-  bar: { backgroundColor: 'rgba(255,255,255,0.96)', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(60,60,67,0.22)', shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
+  bar: { ...frostedStyle, ...glass.shadow, backgroundColor: glass.navigation, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: glass.edge },
   barContent: { alignItems: 'flex-end', paddingHorizontal: 8, height: 64, gap: 6, flexGrow: 1 },
   backBtn: { flexDirection: 'row', alignItems: 'center', gap: 2, height: 64, paddingRight: 4 },
-  roundBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#EFEFF4', alignItems: 'center', justifyContent: 'center', marginBottom: 15 },
+  roundBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: lightColors.surfaceAlt, alignItems: 'center', justifyContent: 'center', marginBottom: 15 },
   iconBtn: { width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginBottom: 13 },
-  iconBtnActive: { backgroundColor: 'rgba(0,122,255,0.12)' },
+  iconBtnActive: { backgroundColor: lightColors.primarySoft },
   toolTray: { flexDirection: 'row', alignItems: 'flex-end', height: 64, paddingHorizontal: 6, gap: 3 },
   toolSlot: { width: 30, height: 60, overflow: 'hidden', alignItems: 'center' },
   colorGrid: { width: 3 * 26 + 2 * 3, flexDirection: 'row', flexWrap: 'wrap', gap: 3, alignSelf: 'center', marginHorizontal: 6 },
   swatch: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   swatchIn: { width: 19, height: 19, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(0,0,0,0.15)' },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, height: 30, borderRadius: 15, backgroundColor: '#EFEFF4', marginBottom: 17 },
-  chipActive: { backgroundColor: 'rgba(0,122,255,0.14)' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, height: 30, borderRadius: 15, backgroundColor: lightColors.surfaceAlt, marginBottom: 17 },
+  chipActive: { backgroundColor: lightColors.primarySoft },
   chipText: { fontSize: 12, fontWeight: '600', color: '#3A3A3C' },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 18, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10, gap: 8, shadowColor: '#000', shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 12, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(60,60,67,0.15)' },
+  card: { ...frostedStyle, backgroundColor: glass.navigation, borderRadius: 20, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10, gap: 8, shadowColor: '#26395C', shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 12, borderWidth: 1, borderColor: glass.edge },
   cardRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 32 },
   rowLbl: { width: 44, fontSize: 12, fontWeight: '600', color: '#3C3C43' },
   closeBtn: { width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.06)', alignItems: 'center', justifyContent: 'center' },
@@ -309,11 +310,11 @@ const styles = StyleSheet.create({
   spectrumBtn: { backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(0,0,0,0.14)' },
   previewBox: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: '#F6F7FB', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(60,60,67,0.12)', paddingVertical: 2 },
   cardFooter: { flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(60,60,67,0.18)', paddingTop: 10, marginTop: 2 },
-  cancelBtn: { paddingHorizontal: 16, height: 34, borderRadius: 10, backgroundColor: '#EFEFF4', alignItems: 'center', justifyContent: 'center' },
+  cancelBtn: { paddingHorizontal: 16, height: 34, borderRadius: 10, backgroundColor: lightColors.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
   cancelText: { fontSize: 14, fontWeight: '600', color: '#1C1C1E' },
-  applyBtn: { paddingHorizontal: 18, height: 34, borderRadius: 10, backgroundColor: '#007AFF', alignItems: 'center', justifyContent: 'center' },
+  applyBtn: { paddingHorizontal: 18, height: 34, borderRadius: 10, backgroundColor: lightColors.primary, alignItems: 'center', justifyContent: 'center' },
   applyText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
-  tb: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center' }, tbActive: { backgroundColor: '#fff', borderWidth: 2, borderColor: '#2F6FED', shadowColor: '#2F6FED', shadowOpacity: 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 3 }, sep: { width: 1, height: 22, backgroundColor: 'rgba(128,128,128,0.25)', marginHorizontal: 5 },
+  tb: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center' }, tbActive: { backgroundColor: '#fff', borderWidth: 2, borderColor: lightColors.primary, shadowColor: lightColors.primary, shadowOpacity: 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 3 }, sep: { width: 1, height: 22, backgroundColor: 'rgba(128,128,128,0.25)', marginHorizontal: 5 },
   dot: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginHorizontal: 1 }, widthBtn: { width: 34, height: 34, borderRadius: 9, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginLeft: 2, backgroundColor: '#fff' },
   toggleBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, height: 30, borderRadius: 8, borderWidth: 1, borderColor: 'transparent', marginLeft: 4 },
   seg: { flexDirection: 'row', backgroundColor: 'rgba(0,0,0,0.06)', borderRadius: 10, padding: 3, gap: 2 }, segItem: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, height: 28, borderRadius: 8 },

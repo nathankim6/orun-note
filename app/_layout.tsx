@@ -29,10 +29,25 @@ if (ErrorUtilsAny && !(globalThis as any).__paperlyErrorHandlerInstalled) {
   });
 }
 
-// Web/desktop: the browser's rectangular focus ring sits inside our rounded inputs and looks broken; inputs show focus via their own border.
+// Web-only affordances complement native focus styling and transparency preferences.
 if (Platform.OS === 'web' && typeof document !== 'undefined' && !document.getElementById('orun-web-css')) {
+  document.documentElement.lang = 'ko';
   const st = document.createElement('style'); st.id = 'orun-web-css';
-  st.textContent = 'input:focus,textarea:focus{outline:none!important}html,body{overscroll-behavior:none}';
+  st.textContent = `
+    html, body { overscroll-behavior: none; }
+    #entry-art {
+      mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent),
+                  linear-gradient(to bottom, transparent, black 9%, black 87%, transparent);
+      mask-composite: intersect;
+    }
+    :is(button, a, input, textarea, select, [tabindex], [role="button"], [role="switch"], [role="tab"]):focus-visible {
+      outline: 2px solid #294DCA !important;
+      outline-offset: -2px;
+    }
+    @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+      :root { --orun-frost: none; }
+    }
+  `;
   document.head.appendChild(st);
 }
 

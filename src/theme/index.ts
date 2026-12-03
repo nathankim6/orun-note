@@ -1,15 +1,15 @@
 import { Platform, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-/** Apple system colors (iOS / iPadOS light appearance). */
+/** Semantic colors shared by the reader and the app's light surfaces. */
 export const ios = {
-  blue: '#007AFF', bluePressed: '#0062CC', green: '#34C759', red: '#FF3B30', orange: '#FF9500', yellow: '#FFCC00',
+  blue: '#294DCA', bluePressed: '#1D3BA6', green: '#218858', red: '#C3334D', orange: '#B96917', yellow: '#F4BA38',
   pink: '#FF2D55', purple: '#AF52DE', indigo: '#5856D6', teal: '#30B0C7', cyan: '#32ADE6', mint: '#00C7BE', brown: '#A2845E',
-  gray: '#8E8E93', gray2: '#AEAEB2', gray3: '#C7C7CC', gray4: '#D1D1D6', gray5: '#E5E5EA', gray6: '#F2F2F7',
-  label: '#1C1C1E', secondaryLabel: 'rgba(60,60,67,0.6)', tertiaryLabel: 'rgba(60,60,67,0.3)',
-  separator: 'rgba(60,60,67,0.18)', opaqueSeparator: '#C6C6C8',
-  fill: 'rgba(120,120,128,0.2)', secondaryFill: 'rgba(120,120,128,0.16)', tertiaryFill: 'rgba(118,118,128,0.12)',
-  groupedBg: '#F2F2F7', cell: '#FFFFFF', cellPressed: '#D1D1D6',
+  gray: '#64758D', gray2: '#8492A7', gray3: '#9BAAC0', gray4: '#C8D3E1', gray5: '#DFE7F3', gray6: '#F0F4FA',
+  label: '#172540', secondaryLabel: '#53647D', tertiaryLabel: '#64758D',
+  separator: 'rgba(76,99,137,0.17)', opaqueSeparator: '#CDD7E6',
+  fill: 'rgba(77,102,152,0.20)', secondaryFill: 'rgba(77,102,152,0.14)', tertiaryFill: 'rgba(77,102,152,0.09)',
+  groupedBg: '#EDF2FB', cell: '#FFFFFF', cellPressed: '#E4EBF8',
 };
 /** Kept for older callers. */
 export const palette = {
@@ -29,11 +29,11 @@ export type ThemeColors = {
 
 // Light appearance only. Key names are unchanged so every screen (incl. the viewer) keeps working.
 export const lightColors: ThemeColors = {
-  bg: ios.groupedBg, surface: '#FFFFFF', surfaceAlt: ios.gray6, text: ios.label, textMuted: '#6E6E73', textFaint: ios.gray2,
-  border: ios.separator, primary: ios.blue, primaryText: '#FFFFFF', primarySoft: 'rgba(0,122,255,0.12)', accent: ios.orange,
-  danger: ios.red, dangerSoft: 'rgba(255,59,48,0.12)', success: ios.green, successSoft: 'rgba(52,199,89,0.14)', info: ios.blue, infoSoft: 'rgba(0,122,255,0.10)',
-  overlay: 'rgba(0,0,0,0.28)', paper: '#FFFFFF', inkDefault: ios.label,
-  separator: ios.separator, fill: ios.tertiaryFill, fillTertiary: 'rgba(118,118,128,0.08)', cellPressed: ios.cellPressed, primaryPressed: ios.bluePressed, star: ios.yellow,
+  bg: ios.groupedBg, surface: '#FFFFFF', surfaceAlt: ios.gray6, text: ios.label, textMuted: ios.secondaryLabel, textFaint: ios.tertiaryLabel,
+  border: ios.separator, primary: ios.blue, primaryText: '#FFFFFF', primarySoft: '#E3EAFC', accent: ios.orange,
+  danger: ios.red, dangerSoft: '#FCEAEF', success: ios.green, successSoft: '#E0F2E8', info: ios.blue, infoSoft: '#E8EEFC',
+  overlay: 'rgba(18,32,60,0.35)', paper: '#FFFFFF', inkDefault: '#1C1C1E',
+  separator: ios.separator, fill: ios.tertiaryFill, fillTertiary: 'rgba(77,102,152,0.065)', cellPressed: ios.cellPressed, primaryPressed: ios.bluePressed, star: ios.yellow,
 };
 export const darkColors: ThemeColors = {
   bg: '#000000', surface: '#1C1C1E', surfaceAlt: '#2C2C2E', text: '#FFFFFF', textMuted: 'rgba(235,235,245,0.6)', textFaint: 'rgba(235,235,245,0.3)',
@@ -42,21 +42,23 @@ export const darkColors: ThemeColors = {
   overlay: 'rgba(0,0,0,0.5)', paper: '#F3F1EA', inkDefault: '#1B1B1F',
   separator: 'rgba(84,84,88,0.6)', fill: 'rgba(118,118,128,0.24)', fillTertiary: 'rgba(118,118,128,0.18)', cellPressed: '#3A3A3C', primaryPressed: '#0060DF', star: '#FFD60A',
 };
-/** Previous glass tokens, now flat Apple surfaces (kept so existing imports compile). */
+/** Frosted navigation, quiet paper surfaces and the canvas beneath them. */
 export const glass = {
-  bgGradient: [ios.groupedBg, ios.groupedBg, ios.groupedBg] as const, blobA: 'transparent', blobB: 'transparent', blobC: 'transparent',
-  shadow: { shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  bgGradient: ['#F7FAFE', '#E8EFFB', '#EFF0FB'] as const,
+  blobA: '#DBE7FA', blobB: '#E2E2F6', blobC: '#E2EFF5',
+  panel: 'rgba(255,255,255,0.82)', navigation: 'rgba(247,250,255,0.9)', edge: 'rgba(113,139,181,0.22)',
+  shadow: { shadowColor: '#28416A', shadowOpacity: 0.07, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
 };
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
-export const radius = { sm: 8, md: 10, lg: 12, xl: 14, pill: 999 };
+export const radius = { sm: 8, md: 12, lg: 15, xl: 20, pill: 999 };
 /** San Francisco on Apple platforms; the platform UI font elsewhere (Hangul falls back to Apple SD Gothic Neo / Malgun Gothic / Noto Sans KR). */
 export const fontFamily = Platform.select({ web: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Apple SD Gothic Neo", "Segoe UI", "Malgun Gothic", Roboto, "Noto Sans KR", sans-serif', default: undefined });
 const f = fontFamily ? { fontFamily } : {};
 export const type = {
-  largeTitle: { ...f, fontSize: 34, fontWeight: '700' as const, letterSpacing: 0.2, lineHeight: 41 },
-  h1: { ...f, fontSize: 28, fontWeight: '700' as const, letterSpacing: 0.2, lineHeight: 34 },
-  h2: { ...f, fontSize: 22, fontWeight: '700' as const, letterSpacing: 0.1, lineHeight: 28 },
+  largeTitle: { ...f, fontSize: 36, fontWeight: '700' as const, letterSpacing: -1.3, lineHeight: 46 },
+  h1: { ...f, fontSize: 28, fontWeight: '700' as const, letterSpacing: -0.9, lineHeight: 36 },
+  h2: { ...f, fontSize: 22, fontWeight: '700' as const, letterSpacing: -0.55, lineHeight: 30 },
   h3: { ...f, fontSize: 17, fontWeight: '600' as const, lineHeight: 22 },
   title3: { ...f, fontSize: 20, fontWeight: '600' as const, lineHeight: 25 },
   body: { ...f, fontSize: 16, fontWeight: '400' as const, lineHeight: 22 },

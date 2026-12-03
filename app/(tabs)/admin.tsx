@@ -16,7 +16,7 @@ import { fmtBytes, fmtDate, timeAgo } from '@/utils/format';
 
 type Tab = 'materials' | 'students' | 'requests' | 'log';
 export default function Admin() {
-  const { colors } = useTheme(); const { isTablet } = useLayout(); const m = useMargin(); const { role, cred } = useSession(); const c = cred(); const showToast = useDocsStore((s) => s.showToast);
+  const { colors } = useTheme(); const { width } = useLayout(); const compact = width < 600; const m = useMargin(); const { role, cred } = useSession(); const c = cred(); const showToast = useDocsStore((s) => s.showToast);
   const [tab, setTab] = useState<Tab>('materials'); const [materials, setMaterials] = useState<Material[]>([]); const [roster, setRoster] = useState<Roster | null>(null); const [loading, setLoading] = useState(false); const [err, setErr] = useState<string | null>(null);
   const [upload, setUpload] = useState<{ title: string; picked?: { uri: string; name: string; size: number; file?: File }; cover?: { uri: string; mimeType?: string } | null; progress?: number; error?: string } | null>(null);
   const pickCover = async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8, allowsEditing: true, aspect: [3, 4] }); if (r.canceled || !r.assets?.length) return null; const a = r.assets[0]; return { uri: a.uri, mimeType: a.mimeType ?? 'image/jpeg' }; };
@@ -24,7 +24,7 @@ export default function Admin() {
   const [stats, setStats] = useState<{ linked: number; materials: number; pending: number; log: { code: string; action: string; ok: boolean; at: string }[] } | null>(null); const [editTitle, setEditTitle] = useState<Material | null>(null); const [titleText, setTitleText] = useState(''); const [admins, setAdmins] = useState<{ email: string; label: string }[]>([]); const [newAdmin, setNewAdmin] = useState('');
   const [loaded, setLoaded] = useState(false);
   const load = async () => { setLoading(true); setErr(null); try { const [m, r] = await Promise.all([api.list(c), api.roster(c)]); setMaterials(m.materials); setRoster(r); if (tab === 'log') { setStats(await api.stats(c)); setAdmins((await api.admins.list(c)).admins); } } catch (e: any) { setErr(e?.message ?? '불러오기 실패'); } finally { setLoading(false); setLoaded(true); } };
-  useEffect(() => { load(); }, [tab]);
+  useEffect(() => { if (role === 'admin') void load(); }, [tab, role]);
   const deriveNow = async () => { try { await api.materials.deriveNow(c); showToast('선명한 페이지 만들기를 시작했어요 · 교재 크기에 따라 수십 분 걸려요'); } catch (e: any) { showToast(e?.message ?? '시작하지 못했어요'); } };
   const assigns = roster?.assignments ?? []; const linkOf = (sid: string) => roster?.links.find((l) => l.student_id === sid);
   const targetsFor = (mid: string) => assigns.filter((a) => a.material_id === mid);
@@ -33,7 +33,6 @@ export default function Admin() {
   // How many students a material reaches (dedup by student)
   const reach = (mid: string) => { if (!roster) return 0; const t = targetsFor(mid); if (t.some((a) => a.target_type === 'all')) return roster.students.length; const ids = new Set<string>(); for (const s of roster.students) if (t.some((a) => (a.target_type === 'school' && a.target_id === s.school_id) || (a.target_type === 'grade' && a.target_id === s.grade_id) || (a.target_type === 'student' && a.target_id === s.id))) ids.add(s.id); return ids.size; };
   const toggle = async (m: Material, type: Assignment['target_type'], id: string | null, on: boolean) => { setRoster((r) => r && ({ ...r, assignments: on ? [...r.assignments, { id: 'tmp' + Math.random(), material_id: m.id, target_type: type, target_id: id }] : r.assignments.filter((a) => !(a.material_id === m.id && a.target_type === type && (type === 'all' || a.target_id === id))) })); try { await api.assignToggle(c, m.id, type, id, on); } catch (e: any) { showToast('저장 실패: ' + e?.message); load(); } };
-  if (role !== 'admin') return <GlassBackground><PageHeader title="관리자" /><Empty icon="lock-closed-outline" title="관리자 전용" /></GlassBackground>;
   const pick = async () => { const r = await DocumentPicker.getDocumentAsync({ type: 'application/pdf', copyToCacheDirectory: true }); if (r.canceled || !r.assets?.length) return; const a = r.assets[0]; setUpload({ title: a.name.replace(/\.pdf$/i, ''), picked: { uri: a.uri, name: a.name, size: a.size ?? 0, file: (a as any).file } }); };
   const doUpload = async () => { if (!upload?.picked) return; try { setUpload((u) => u && { ...u, progress: 0, error: undefined }); const m = await uploadMaterial(c, upload.picked, upload.title, (p) => setUpload((u) => u && { ...u, progress: p }));
       // The material exists from here on: a failing cover must not send the admin back to "다시 업로드" (that created a second copy).
@@ -43,26 +42,32 @@ export default function Admin() {
   const filteredStudents = useMemo(() => (roster?.students ?? []).filter((s) => !q || s.name.includes(q) || s.code.includes(q.toUpperCase()) || s.grade_name.includes(q) || s.school_name.includes(q)), [roster, q]);
   const bySchool = useMemo(() => { const map = new Map<string, { school: { id: string; name: string }; grades: { grade: { id: string; name: string }; students: HwStudent[] }[] }>(); for (const sc of roster?.schools ?? []) map.set(sc.id, { school: sc, grades: (roster?.grades ?? []).filter((g) => g.school_id === sc.id).map((g) => ({ grade: g, students: filteredStudents.filter((s) => s.grade_id === g.id) })) }); const all = Array.from(map.values()); return q ? all.map((x) => ({ ...x, grades: x.grades.filter((g) => g.students.length) })).filter((x) => x.grades.length) : all; }, [roster, filteredStudents, q]);
   const tabs = [{ k: 'materials' as Tab, label: '교재' }, { k: 'students' as Tab, label: '학생 · 반' }, { k: 'requests' as Tab, label: pendingCount ? `승인 요청 ${pendingCount}` : '승인 요청' }, { k: 'log' as Tab, label: '기록 · 설정' }];
+  if (role !== 'admin') return <GlassBackground><PageHeader title="관리자" /><Empty icon="lock-closed-outline" title="관리자 전용" /></GlassBackground>;
   return (
     <GlassBackground>
-      <PageHeader title="관리자" contentMaxWidth={isTablet ? 960 : undefined} subtitle={!loaded ? '불러오는 중…' : `교재 ${materials.length} · 학생 ${roster?.students.length ?? '-'}명 (옳은영어 숙제 시스템 실시간) · 연결 ${roster?.links.length ?? '-'}`} right={<>{tab === 'materials' && <IconButton icon="cloud-upload-outline" size={24} color={ios.blue} onPress={pick} label="교재 업로드" />}<IconButton icon="refresh" size={23} color={ios.blue} onPress={load} label="새로고침" /></>} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: m, paddingBottom: 80, maxWidth: isTablet ? 960 : undefined, width: '100%', alignSelf: 'center' }} refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />} keyboardShouldPersistTaps="handled">
-        <Segmented value={tab} onChange={setTab} items={tabs} style={{ marginTop: 4, marginBottom: 6 }} />
+      <PageHeader title="관리자" contentMaxWidth={960} subtitle={!loaded ? '불러오는 중…' : `교재 ${materials.length}권 · 학생 ${roster?.students.length ?? '–'}명 · 연결 ${roster?.links.length ?? '–'}명`} right={<IconButton icon="refresh" size={21} color={ios.blue} onPress={load} label="새로고침" />} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: m, paddingBottom: 80 }} refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />} keyboardShouldPersistTaps="handled">
+        <View style={{ width: '100%', maxWidth: 960, alignSelf: 'center' }}>
+        <Segmented value={tab} onChange={setTab} items={tabs} style={{ alignSelf: compact ? 'stretch' : 'flex-start', width: compact ? undefined : 440, marginTop: 4, marginBottom: 18 }} />
         {err && <Group><Cell><Row><Ionicons name="warning" size={18} color={ios.orange} /><Text style={[type.subhead, { color: colors.text, flex: 1 }]}>{err}</Text><TextButton title="다시 시도" size={15} onPress={load} /></Row></Cell></Group>}
         {tab === 'materials' && <>
-          <Group><ListItem icon="cloud-upload" iconColor={ios.blue} title="PDF 교재 업로드" subtitle="파일당 최대 1GB · 업로드 후 학교/반/학생 단위로 배정" onPress={pick} /></Group>
+          <Pressable accessibilityRole="button" accessibilityLabel="PDF 교재 업로드" onPress={pick} style={({ pressed }) => [styles.uploadAction, { opacity: pressed ? 0.8 : 1 }]}>
+            <View style={styles.uploadIcon}><Ionicons name="cloud-upload-outline" size={25} color={colors.primary} /></View>
+            <View style={{ flex: 1 }}><Text style={[type.h3, { color: colors.text }]}>PDF 교재 업로드</Text><Text style={[type.footnote, { color: colors.textMuted, marginTop: 3 }]}>파일당 최대 1GB · 학교, 반, 학생별 배정</Text></View>
+            <Ionicons name="add-circle" size={26} color={colors.primary} />
+          </Pressable>
           {!loaded && materials.length === 0 ? <ActivityIndicator color={colors.primary} style={{ marginTop: 24 }} /> : materials.length === 0 ? <Empty icon="book-outline" title="교재가 없어요" message="위 버튼으로 첫 교재를 올려보세요" /> : (
             <Group header={`교재 ${materials.length}개`}>
               {materials.map((mt) => (
                 <Cell key={mt.id} inset={56}>
-                  <Row align="flex-start" gap={14}>
+                  <Row align="flex-start" gap={compact ? 9 : 14} style={{ flexWrap: 'wrap' }}>
                     <Pressable accessibilityLabel="표지 바꾸기" onPress={async () => { const cv = await pickCover(); if (!cv) return; try { await uploadCover(c, mt.id, cv); showToast('표지를 바꿨어요'); load(); } catch (e: any) { showToast(e?.message); } }} style={styles.cover}>{mt.cover_url ? <Image source={{ uri: mt.cover_url }} style={{ width: 42, height: 56 }} /> : <Ionicons name="document-text" size={22} color={ios.blue} />}</Pressable>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text numberOfLines={2} style={[type.bodyBold, { color: colors.text }]}>{mt.title}</Text>
                       <Text style={[type.footnote, { color: colors.textMuted, marginTop: 1 }]}>{mt.pages ? `${mt.pages}p · ` : ''}{fmtBytes(mt.size)} · {fmtDate(mt.created_at, { short: true })}{!mt.ready ? ' · 업로드 미완료' : ''}</Text>
                       <Row gap={6} style={{ marginTop: 7, flexWrap: 'wrap' }}><Badge label={reach(mt.id) ? `${reach(mt.id)}명에게 보임` : '배정 안 됨'} tone={reach(mt.id) ? 'primary' : 'neutral'} />{mt.ready && (mt.derived ? <Badge label="선명한 페이지 준비됨" tone="success" /> : <Pressable accessibilityRole="button" accessibilityLabel="선명한 페이지 지금 만들기" onPress={deriveNow}><Badge label="선명한 페이지 만드는 중 · 지금 만들기" tone="accent" /></Pressable>)}{describeTargets(mt.id).slice(0, 5).map((t, i) => <Badge key={i} label={t} />)}</Row>
                     </View>
-                    <Row gap={0}>
+                    <Row gap={2} style={compact ? { width: '100%', justifyContent: 'flex-end' } : undefined}>
                       <IconButton icon="people-outline" color={ios.blue} onPress={() => setAssignMat(mt)} label="배정" />
                       <IconButton icon="pencil-outline" color={ios.blue} onPress={() => { setEditTitle(mt); setTitleText(mt.title); }} label="제목 변경" />
                       <IconButton icon="trash-outline" color={ios.red} label="삭제" onPress={() => setConfirm({ title: '교재를 삭제할까요?', message: `'${mt.title}' 파일과 배정 정보가 서버에서 삭제됩니다. 학생 기기에 이미 받은 사본은 남습니다.`, onYes: async () => { try { await api.materials.delete(c, mt.id); showToast('삭제했어요'); load(); } catch (e: any) { showToast(e?.message); } } })} />
@@ -72,7 +77,7 @@ export default function Admin() {
             </Group>)}
         </>}
         {tab === 'students' && <>
-          <Text style={[type.footnote, { color: colors.textMuted, marginTop: 10, marginBottom: 10, paddingHorizontal: 4 }]}>학교·반·학생과 학생 코드는 orunhomework.com 학생관리에서 가져오며 수정은 그곳에서 합니다. 여기서는 Google 계정 연결 상태를 보고 해제할 수 있어요.</Text>
+          <Text style={[type.footnote, styles.intro, { color: colors.textMuted }]}>학교, 반, 학생 코드는 옳은영어 홈워크의 학생 관리에서 수정할 수 있어요. 여기서는 학생의 Google 계정 연결을 확인하거나 해제할 수 있어요.</Text>
           <SearchField value={q} onChangeText={setQ} placeholder="이름, 코드, 학교, 반 검색" style={{ marginBottom: 4 }} />
           {!roster ? <ActivityIndicator color={colors.primary} style={{ marginTop: 20 }} /> : q && bySchool.length === 0 ? <Empty icon="search" title="검색 결과 없음" message={`'${q}'와(과) 일치하는 학생이 없어요.`} /> : bySchool.map(({ school, grades }) => { const open = openSchool === school.id || !!q; return (
             <Group key={school.id}>
@@ -90,7 +95,7 @@ export default function Admin() {
             </Group>); })}
         </>}
         {tab === 'requests' && <>
-          <Text style={[type.footnote, { color: colors.textMuted, marginTop: 10, marginBottom: 4, paddingHorizontal: 4 }]}>학생이 이미 연결된 것과 다른 Google 계정으로 학생 코드를 입력하면 여기에 요청이 생겨요. 승인하면 새 계정으로만 로그인할 수 있게 바뀝니다.</Text>
+          <Text style={[type.footnote, styles.intro, { color: colors.textMuted }]}>학생이 다른 Google 계정으로 기존 학생 코드를 입력하면 변경 요청이 도착해요. 승인 후에는 새 계정으로만 로그인할 수 있어요.</Text>
           {!roster ? <ActivityIndicator color={colors.primary} style={{ marginTop: 20 }} /> : roster.requests.length === 0 ? <Empty icon="checkmark-done-circle-outline" title="대기 중인 요청이 없어요" /> : (
             <Group>
               {roster.requests.map((r) => (
@@ -110,6 +115,7 @@ export default function Admin() {
             {stats.log.length === 0 ? <Cell><Text style={[type.subhead, { color: colors.textMuted }]}>기록이 없어요</Text></Cell> : stats.log.map((l, i) => <Cell key={i}><Row gap={10}><Badge label={l.ok ? '성공' : '거부'} tone={l.ok ? 'success' : 'danger'} /><Text style={[type.subhead, { fontWeight: '600', color: colors.text, width: 110 }]} numberOfLines={1}>{l.code || '-'}</Text><Text numberOfLines={1} style={[type.footnote, { color: colors.textMuted, flex: 1 }]}>{l.action}</Text><Text style={[type.footnote, { color: colors.textMuted }]}>{timeAgo(l.at)}</Text></Row></Cell>)}
           </Group>
         </> : <ActivityIndicator color={colors.primary} style={{ marginTop: 24 }} />)}
+        </View>
       </ScrollView>
 
       <Sheet visible={!!upload} onClose={() => upload?.progress == null && setUpload(null)} title="교재 업로드" grouped>
@@ -152,9 +158,12 @@ export default function Admin() {
 }
 
 const styles = StyleSheet.create({
-  cover: { width: 42, height: 56, borderRadius: 6, backgroundColor: 'rgba(0,122,255,0.10)', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(0,0,0,0.12)' },
-  coverPick: { width: 66, height: 88, borderRadius: 8, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: '#F2F2F7' },
+  uploadAction: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 17, backgroundColor: 'rgba(232,239,255,0.94)', borderColor: '#CCD8F3', borderWidth: 1, borderRadius: 20 },
+  uploadIcon: { width: 45, height: 45, borderRadius: 15, backgroundColor: '#F8FAFF', alignItems: 'center', justifyContent: 'center' },
+  intro: { textAlign: 'justify', marginBottom: 12, paddingHorizontal: 3, maxWidth: 680 },
+  cover: { width: 42, height: 56, borderRadius: 7, backgroundColor: '#E6ECFD', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderColor: '#CFDCF4' },
+  coverPick: { width: 66, height: 88, borderRadius: 8, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: '#EDF2FA' },
   avatar: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   sq: { width: 29, height: 29, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
-  stat: { flex: 1, backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14 },
+  stat: { flex: 1, backgroundColor: 'rgba(255,255,255,0.82)', borderColor: '#D5DFF0', borderWidth: 1, borderRadius: 17, paddingHorizontal: 12, paddingVertical: 14 },
 });

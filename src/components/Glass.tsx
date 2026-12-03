@@ -1,16 +1,33 @@
 import React from 'react';
-import { View, ViewStyle, StyleProp } from 'react-native';
-import { ios } from '@/theme';
+import { Platform, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { glass, ios } from '@/theme';
 
-/** Screen canvas: iOS grouped background (#F2F2F7). (Name kept from the old glass theme.) */
+// Native surfaces keep their tint without a live blur behind the PDF renderer.
+export const frostedStyle = Platform.OS === 'web' ? {
+  backdropFilter: 'var(--orun-frost, blur(18px) saturate(127%))',
+  WebkitBackdropFilter: 'var(--orun-frost, blur(18px) saturate(127%))',
+} as ViewStyle : undefined;
+
 export function GlassBackground({ children }: { children?: React.ReactNode }) {
-  return <View style={{ flex: 1, backgroundColor: ios.groupedBg }}>{children}</View>;
-}
-/** Clean white rounded panel with a soft shadow. (Name/props kept from the old frosted-glass panel.) */
-export function Glass({ children, style, radius = 16, padded, border = false }: { children?: React.ReactNode; style?: StyleProp<ViewStyle>; intensity?: number; radius?: number; padded?: boolean; border?: boolean }) {
   return (
-    <View style={[{ borderRadius: radius, backgroundColor: '#FFFFFF', shadowColor: '#000', shadowOpacity: 0.07, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 3 }, border && { borderWidth: 1, borderColor: ios.separator }, style]}>
+    <View style={styles.canvas}>
+      <LinearGradient pointerEvents="none" colors={glass.bgGradient} start={{ x: 0.05, y: 0 }} end={{ x: 1, y: 0.88 }} style={StyleSheet.absoluteFill} />
+      {children}
+    </View>
+  );
+}
+
+export function Glass({ children, style, radius = 20, padded, border = false }: { children?: React.ReactNode; style?: StyleProp<ViewStyle>; intensity?: number; radius?: number; padded?: boolean; border?: boolean }) {
+  return (
+    <View style={[styles.panel, frostedStyle, { borderRadius: radius }, border && styles.edge, style]}>
       <View style={{ padding: padded ? 20 : 0, borderRadius: radius, overflow: 'hidden' }}>{children}</View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  canvas: { flex: 1, backgroundColor: ios.groupedBg },
+  panel: { backgroundColor: glass.panel, ...glass.shadow },
+  edge: { borderWidth: 1, borderColor: glass.edge },
+});

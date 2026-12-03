@@ -2,11 +2,10 @@ import React, { useEffect, useRef } from 'react';
 import { ActivityIndicator, Animated, Easing, Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle, TextStyle, StyleProp, Modal, ScrollView, Platform, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useTheme, radius, spacing, type, ios } from '@/theme';
+import { useTheme, radius, spacing, type, ios, glass } from '@/theme';
 
 type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
 const HAIR = StyleSheet.hairlineWidth;
-const webNoOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null;
 
 export function Screen({ children, style, scroll = true, padded = true }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; scroll?: boolean; padded?: boolean }) {
   const { colors } = useTheme();
@@ -28,11 +27,9 @@ export function Muted(props: Omit<React.ComponentProps<typeof T>, 'color'>) {
   return <T {...props} color={colors.textMuted} />;
 }
 
-/** White rounded surface on the grouped background (iOS inset-grouped look: no border, no heavy shadow). */
 export function Card({ children, style, onPress, padded = true }: { children: React.ReactNode; style?: any; onPress?: () => void; padded?: boolean }) {
-  const { colors } = useTheme();
-  const body = <View style={[{ borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.surface, padding: padded ? spacing.lg : 0 }, style]}>{children}</View>;
-  return onPress ? <Pressable onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>{body}</Pressable> : body;
+  const body = <View style={[styles.panel, { padding: padded ? spacing.lg : 0 }, style]}>{children}</View>;
+  return onPress ? <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>{body}</Pressable> : body;
 }
 
 /**
@@ -42,8 +39,8 @@ export function Button({ title, onPress, variant = 'primary', icon, disabled, lo
   const map = {
     primary: { bg: ios.blue, pressed: ios.bluePressed, fg: '#FFFFFF' },
     danger: { bg: ios.red, pressed: '#D70015', fg: '#FFFFFF' },
-    secondary: { bg: 'rgba(0,122,255,0.12)', pressed: 'rgba(0,122,255,0.22)', fg: ios.blue },
-    ghost: { bg: 'transparent', pressed: 'rgba(0,122,255,0.08)', fg: ios.blue },
+    secondary: { bg: '#E3EAFC', pressed: '#CFDBF9', fg: ios.blue },
+    ghost: { bg: 'transparent', pressed: '#E3EAFC', fg: ios.blue },
     outline: { bg: ios.tertiaryFill, pressed: ios.fill, fg: ios.blue },
   }[variant];
   return (
@@ -64,7 +61,7 @@ export function TextButton({ title, onPress, color, bold, icon, disabled, access
   const c = color ?? ios.blue;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} disabled={disabled} onPress={onPress} hitSlop={8}
-      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, minHeight: 36, opacity: disabled ? 0.35 : pressed ? 0.4 : 1 }, style]}>
+      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, minHeight: 40, borderRadius: 10, opacity: disabled ? 0.35 : pressed ? 0.5 : 1 }, style]}>
       {icon && <Ionicons name={icon} size={size + 3} color={c} />}
       <Text style={[type.body, { fontSize: size, color: c, fontWeight: bold ? '600' : '400' }]}>{title}</Text>
     </Pressable>
@@ -82,9 +79,9 @@ export function IconButton({ icon, onPress, color, size = 22, active, style, lab
 
 /** Capsule filter (Photos / Music style). */
 export function Chip({ label, active, onPress, icon, color }: { label: string; active?: boolean; onPress?: () => void; icon?: IoniconName; color?: string }) {
-  const { colors } = useTheme(); const on = color ?? ios.blue;
+  const { colors } = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: !!active }} onPress={onPress} style={({ pressed }) => [styles.chip, { backgroundColor: active ? on : '#FFFFFF' }, !active && styles.chipShadow, pressed && { opacity: 0.6 }]}>
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: !!active }} onPress={onPress} style={({ pressed }) => [styles.chip, { backgroundColor: active ? ios.blue : glass.panel, borderColor: active ? ios.blue : glass.edge }, pressed && { opacity: 0.7 }]}>
       {icon && <Ionicons name={icon} size={15} color={active ? '#fff' : color ?? colors.textMuted} style={{ marginRight: 5 }} />}
       <Text style={[type.subhead, { color: active ? '#fff' : colors.text, fontWeight: active ? '600' : '500' }]}>{label}</Text>
     </Pressable>
@@ -101,13 +98,12 @@ export function Badge({ label, tone = 'neutral' }: { label: string; tone?: 'neut
   return <View style={[styles.badge, { backgroundColor: bg }]}><Text style={[type.caption2, { color: fg, fontWeight: '600' }]}>{label}</Text></View>;
 }
 
-/** iOS text field: gray fill, no border, 10pt corners. */
 export function Input(props: TextInputProps & { label?: string; error?: string }) {
   const { colors } = useTheme();
   return (
     <View style={{ marginBottom: spacing.md }}>
       {props.label && <Text style={[type.footnote, { color: colors.textMuted, marginBottom: 6, marginLeft: 4 }]}>{props.label}</Text>}
-      <TextInput placeholderTextColor={ios.gray} {...props} style={[styles.input, { backgroundColor: ios.tertiaryFill, color: colors.text, borderColor: props.error ? colors.danger : 'transparent' }, webNoOutline, props.style]} />
+      <TextInput placeholderTextColor={ios.gray} accessibilityLabel={props.label} {...props} style={[styles.input, { color: colors.text, borderColor: props.error ? colors.danger : glass.edge }, props.style]} />
       {props.error && <Text style={[type.footnote, { color: colors.danger, marginTop: 4, marginLeft: 4 }]}>{props.error}</Text>}
     </View>
   );
@@ -119,25 +115,25 @@ export function SearchField({ value, onChangeText, placeholder = '검색', style
   return (
     <View style={[styles.search, style]}>
       <Ionicons name="search" size={17} color={ios.gray} />
-      <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={ios.gray} autoFocus={autoFocus} onSubmitEditing={onSubmitEditing} returnKeyType="search" autoCorrect={false} autoCapitalize="none"
-        style={[type.body, { flex: 1, height: 36, paddingHorizontal: 6, paddingVertical: 0, color: colors.text }, webNoOutline]} />
-      {!!value && <Pressable accessibilityLabel="검색어 지우기" onPress={() => onChangeText('')} hitSlop={10}><Ionicons name="close-circle" size={17} color={ios.gray2} /></Pressable>}
+      <TextInput value={value} onChangeText={onChangeText} accessibilityLabel={placeholder} placeholder={placeholder} placeholderTextColor={ios.gray} autoFocus={autoFocus} onSubmitEditing={onSubmitEditing} returnKeyType="search" autoCorrect={false} autoCapitalize="none"
+        style={[type.body, { flex: 1, minWidth: 0, height: 40, paddingHorizontal: 7, paddingVertical: 0, color: colors.text, borderRadius: 8 }]} />
+      {!!value && <Pressable accessibilityRole="button" accessibilityLabel="검색어 지우기" onPress={() => onChangeText('')} hitSlop={6} style={styles.clearSearch}><Ionicons name="close-circle" size={18} color={ios.gray} /></Pressable>}
     </View>
   );
 }
 
 /** iOS segmented control. */
 export function Segmented<K extends string>({ items, value, onChange, style, size = 'regular' }: { items: { k: K; label: string }[]; value: K; onChange: (k: K) => void; style?: StyleProp<ViewStyle>; size?: 'small' | 'regular' }) {
-  const { colors } = useTheme(); const h = size === 'small' ? 28 : 32;
+  const { colors } = useTheme(); const h = size === 'small' ? 32 : 38;
   return (
-    <View style={[{ flexDirection: 'row', backgroundColor: ios.tertiaryFill, borderRadius: 9, padding: 2 }, style]}>
+    <View style={[{ flexDirection: 'row', backgroundColor: ios.tertiaryFill, borderRadius: 12, padding: 3 }, style]}>
       {items.map((it, i) => {
         const on = it.k === value; const prevOn = i > 0 && items[i - 1].k === value;
         return (
           <Pressable key={it.k} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(it.k)}
-            style={({ pressed }) => [{ flex: 1, minHeight: h, paddingHorizontal: 10, borderRadius: 7, alignItems: 'center', justifyContent: 'center' }, on && styles.segOn, !on && pressed && { opacity: 0.55 }]}>
+            style={({ pressed }) => [{ flex: 1, minHeight: h, paddingHorizontal: 6, borderRadius: 9, alignItems: 'center', justifyContent: 'center' }, on && styles.segOn, !on && pressed && { opacity: 0.55 }]}>
             {i > 0 && !on && !prevOn && <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 7, bottom: 7, width: 1, backgroundColor: 'rgba(60,60,67,0.16)' }} />}
-            <Text numberOfLines={1} style={[type.footnote, { color: colors.text, fontWeight: on ? '600' : '500', fontSize: size === 'small' ? 12 : 13 }]}>{it.label}</Text>
+            <Text numberOfLines={1} style={[type.footnote, { color: on ? colors.primary : colors.textMuted, fontWeight: on ? '600' : '500', fontSize: size === 'small' ? 12 : 13 }]}>{it.label}</Text>
           </Pressable>
         );
       })}
@@ -178,11 +174,11 @@ export function Group({ children, header, footer, style, headerRight }: { childr
   const { colors } = useTheme(); const items = flat(children);
   return (
     <View style={[{ marginBottom: 8 }, style]}>
-      {(header || headerRight) ? <Row justify="space-between" style={{ marginTop: 18, marginBottom: 7, paddingHorizontal: 16 }}><Text style={[type.footnote, { color: colors.textMuted, flex: 1 }]}>{header}</Text>{headerRight}</Row> : null}
-      <View style={{ backgroundColor: colors.surface, borderRadius: 12, overflow: 'hidden' }}>
+      {(header || headerRight) ? <Row justify="space-between" style={{ marginTop: 18, marginBottom: 8, paddingHorizontal: 8 }}><Text style={[type.label, { color: colors.textMuted, flex: 1 }]}>{header}</Text>{headerRight}</Row> : null}
+      <View style={styles.panel}>
         {items.map((c, i) => ((c.type as any)?.acceptsGroupProps ? React.cloneElement(c as React.ReactElement<any>, { key: c.key ?? i, grouped: true, separator: i < items.length - 1 }) : c))}
       </View>
-      {footer ? (typeof footer === 'string' ? <Text style={[type.footnote, { color: colors.textMuted, paddingHorizontal: 16, marginTop: 7 }]}>{footer}</Text> : footer) : null}
+      {footer ? (typeof footer === 'string' ? <Text style={[type.footnote, { color: colors.textMuted, paddingHorizontal: 8, marginTop: 8, textAlign: 'justify' }]}>{footer}</Text> : footer) : null}
     </View>
   );
 }
@@ -211,9 +207,9 @@ export function ListItem({ title, subtitle, icon, iconColor, right, onPress, dan
     ? <View style={{ width: 29, height: 29, borderRadius: 7, backgroundColor: danger ? ios.red : iconColor, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={icon} size={17} color="#fff" /></View>
     : <View style={{ width: 29, alignItems: 'center' }}><Ionicons name={icon} size={22} color={danger ? ios.red : colors.primary} /></View>) : null;
   const showChevron = chevron ?? (!!onPress && right === undefined);
-  return (
-    <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={accessibilityLabel} onPress={onPress} disabled={!onPress}
-      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', minHeight: subtitle ? 58 : 46, paddingHorizontal: padH, paddingVertical: 9, gap: 14 }, pressed && { backgroundColor: grouped ? colors.cellPressed : 'rgba(0,0,0,0.05)', borderRadius: grouped ? 0 : 8 }]}>
+  const rowStyle: ViewStyle = { flexDirection: 'row', alignItems: 'center', minHeight: subtitle ? 58 : 46, paddingHorizontal: padH, paddingVertical: 9, gap: 14 };
+  const content = (
+    <>
       {glyph}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={2} style={[type.body, { color: danger ? ios.red : tint ?? colors.text }]}>{title}</Text>
@@ -223,19 +219,26 @@ export function ListItem({ title, subtitle, icon, iconColor, right, onPress, dan
       {right === undefined ? null : right}
       {showChevron ? <Ionicons name="chevron-forward" size={17} color={ios.gray3} /> : null}
       {separator ? <View pointerEvents="none" style={{ position: 'absolute', left: textLeft, right: 0, bottom: 0, height: HAIR, backgroundColor: colors.separator }} /> : null}
+    </>
+  );
+  if (!onPress) return <View style={rowStyle}>{content}</View>;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress}
+      style={({ pressed }) => [rowStyle, pressed && { backgroundColor: grouped ? colors.cellPressed : 'rgba(0,0,0,0.05)', borderRadius: grouped ? 0 : 8 }]}>
+      {content}
     </Pressable>
   );
 }
 (ListItem as any).acceptsGroupProps = true;
 
 /** iOS switch (green when on). */
-export function Toggle({ value, onChange, disabled }: { value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+export function Toggle({ value, onChange, disabled, label }: { value: boolean; onChange: (v: boolean) => void; disabled?: boolean; label?: string }) {
   const a = useRef(new Animated.Value(value ? 1 : 0)).current;
   useEffect(() => { Animated.timing(a, { toValue: value ? 1 : 0, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, [value]);
   const bg = a.interpolate({ inputRange: [0, 1], outputRange: ['rgba(120,120,128,0.22)', ios.green] });
   const tx = a.interpolate({ inputRange: [0, 1], outputRange: [2, 22] });
   return (
-    <Pressable accessibilityRole="switch" accessibilityState={{ checked: value, disabled }} disabled={disabled} onPress={() => onChange(!value)} hitSlop={8}>
+    <Pressable accessibilityRole="switch" accessibilityLabel={label} aria-checked={value} accessibilityState={{ checked: value, disabled }} disabled={disabled} onPress={() => onChange(!value)} hitSlop={8}>
       <Animated.View style={[styles.toggle, { backgroundColor: bg, opacity: disabled ? 0.45 : 1 }]}>
         <Animated.View style={[styles.knob, { transform: [{ translateX: tx }] }]} />
       </Animated.View>
@@ -324,14 +327,15 @@ export function Toast({ message }: { message: string | null }) {
 }
 
 const styles = StyleSheet.create({
-  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 50, paddingHorizontal: 20, borderRadius: 12 },
-  btnSmall: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 34, paddingHorizontal: 14, borderRadius: 9 },
+  panel: { backgroundColor: glass.panel, borderWidth: 1, borderColor: glass.edge, borderRadius: radius.xl, overflow: 'hidden' },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 50, paddingHorizontal: 20, borderRadius: radius.lg },
+  btnSmall: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 38, paddingHorizontal: 14, borderRadius: radius.md },
   iconBtn: { width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  chip: { flexDirection: 'row', alignItems: 'center', height: 34, paddingHorizontal: 14, borderRadius: 999, marginRight: 8 },
-  chipShadow: { shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  chip: { flexDirection: 'row', alignItems: 'center', minHeight: 40, borderWidth: 1, paddingHorizontal: 14, borderRadius: 999, marginRight: 7 },
   badge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, alignSelf: 'flex-start' },
-  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, minHeight: 44, paddingVertical: 10, fontSize: 16 },
-  search: { flexDirection: 'row', alignItems: 'center', height: 36, borderRadius: 10, backgroundColor: 'rgba(118,118,128,0.12)', paddingLeft: 8, paddingRight: 8 },
+  input: { borderWidth: 1, borderRadius: radius.md, backgroundColor: '#F7F9FE', paddingHorizontal: 14, minHeight: 46, paddingVertical: 10, fontSize: 16 },
+  search: { flexDirection: 'row', alignItems: 'center', minHeight: 46, borderWidth: 1, borderColor: glass.edge, borderRadius: radius.lg, backgroundColor: glass.panel, paddingHorizontal: 12 },
+  clearSearch: { width: 32, height: 36, justifyContent: 'center', alignItems: 'center', borderRadius: 8 },
   segOn: { backgroundColor: '#FFFFFF', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   toggle: { width: 51, height: 31, borderRadius: 16, justifyContent: 'center' },
   knob: { width: 27, height: 27, borderRadius: 14, backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 2 },

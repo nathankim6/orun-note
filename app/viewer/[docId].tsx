@@ -10,7 +10,7 @@ import { AppState, Modal, View, ScrollView, Pressable, Text, Platform, ActivityI
 import { useFocusEffect, useLocalSearchParams, usePathname, useRouter, router as rootRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTheme, useLayout, useContentSize } from '@/theme';
+import { glass, lightColors, useTheme, useLayout, useContentSize } from '@/theme';
 import { Badge, Button, IconButton, ListItem, Muted, Row, Sheet, T } from '@/components/ui';
 import { Tool, Stroke, TextBox } from '@/data/types';
 import { useDocsStore } from '@/store/docs';
@@ -222,7 +222,7 @@ export default function Viewer() {
 
   return (
     <DerivedPagesContext.Provider value={derivedInfo}>
-    <View ref={viewerRoot} collapsable={false} style={{ flex: 1, backgroundColor: dark ? '#0F1012' : '#E9E9EE' }}>
+    <View ref={viewerRoot} collapsable={false} style={{ flex: 1, backgroundColor: dark ? '#0F1012' : '#E3EAF5' }}>
     <BlurTargetView ref={dialBlurTarget} style={{ flex: 1, paddingTop: insets.top }}>
       {/* The toolbar floats above the page so opening a tool's option row overlays the page instead of pushing it down. */}
       {!fullscreen && <View style={{ height: toolbarH }} />}
@@ -232,7 +232,7 @@ export default function Viewer() {
           <Pressable onPress={() => setSheet('tabs')} style={{ paddingHorizontal: 10, height: 30, justifyContent: 'center' }}><Ionicons name="add" size={18} color={colors.textMuted} /></Pressable>
         </ScrollView>)}
       {!fullscreen && (
-        <View style={{ height: headerH, backgroundColor: '#F9F9FB', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(60,60,67,0.2)', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6 }}>
+        <View style={{ height: headerH, backgroundColor: glass.navigation, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: glass.edge, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6 }}>
           <IconButton icon="menu-outline" active={!!leftTab} onPress={() => setLeftTab(leftTab ? null : 'pages')} label="좌측 패널" />
           <Pressable onPress={() => setSheet('cycle')} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, backgroundColor: colors.surfaceAlt }}><Text style={{ fontSize: 12, fontWeight: '700', color: colors.text }}>{cycle}회독</Text><Ionicons name="chevron-down" size={12} color={colors.textMuted} /></Pressable>
           <Pressable onPress={() => setSheet('info')} style={{ flex: 1, marginLeft: 8 }}><Text numberOfLines={1} style={{ fontWeight: '700', color: colors.text, fontSize: 14 }}>{doc.title}</Text></Pressable>
@@ -265,7 +265,7 @@ export default function Viewer() {
           onStrokes={(next) => ink.setStrokes(k, next)} onTextBoxes={(next) => useInkStore.setState((st) => ({ pages: { ...st.pages, [k]: { ...(st.pages[k] ?? { strokes: [], textBoxes: [], versions: [], updatedAt: '' }), textBoxes: next } } }))} onImages={(next) => ink.setImages(k, next)}
           cfg={cfg} opts={inkOpts} textFont={textFont} onClose={() => setZoomPad(false)} historyRef={padInk} onHistory={setPadHist} />); })()}
       {subDoc && !splitOn && <SubDocWindow split={false} onToggleSplit={toggleSplit} mode={subDoc === 'pick' ? 'pick' : 'show'} docId={subDoc === 'pick' ? null : subDoc} excludeId={doc.id} onPick={(id) => setSubDoc(id)} onClose={() => setSubDoc(null)} />}
-      <View style={{ height: bottomH + insets.bottom, paddingBottom: insets.bottom, backgroundColor: 'rgba(255,255,255,0.72)', borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.8)', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 }}>
+      <View style={{ height: bottomH + insets.bottom, paddingBottom: insets.bottom, backgroundColor: glass.navigation, borderTopWidth: 1, borderTopColor: glass.edge, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 }}>
         <IconButton icon="chevron-back" size={18} onPress={() => goto(pageIndex - 1)} disabled={pageIndex === 0} label="이전 페이지" />
         <Pressable onPress={() => setSheet('goto')} style={{ paddingHorizontal: 8 }}><Text style={{ fontWeight: '700', color: colors.text, fontSize: 13 }}>{pageIndex + 1} <Text style={{ color: colors.textMuted, fontWeight: '500' }}>/ {doc.pageCount}</Text></Text></Pressable>
         <IconButton icon="chevron-forward" size={18} onPress={() => goto(pageIndex + 1)} disabled={pageIndex >= doc.pageCount - 1} label="다음 페이지" />
@@ -314,11 +314,11 @@ export default function Viewer() {
 export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
   useEffect(() => { reportError('render', error, 'viewer'); }, [error]);
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, backgroundColor: '#F2F2F7' }}>
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, backgroundColor: lightColors.bg }}>
       <Text style={{ fontSize: 18, fontWeight: '700', color: '#1C1C1E' }}>교재를 여는 중 문제가 생겼어요</Text>
       <Text style={{ fontSize: 13, color: '#8E8E93', marginTop: 8, textAlign: 'center', maxWidth: 420 }}>{String(error?.message ?? '알 수 없는 오류')}</Text>
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 20 }}>
-        <Pressable onPress={() => { retry(); }} style={{ paddingHorizontal: 18, height: 40, borderRadius: 10, backgroundColor: '#007AFF', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>다시 열기</Text></Pressable>
+        <Pressable onPress={() => { retry(); }} style={{ paddingHorizontal: 18, height: 40, borderRadius: 10, backgroundColor: lightColors.primary, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>다시 열기</Text></Pressable>
         <Pressable onPress={() => { rootRouter.canGoBack() ? rootRouter.back() : rootRouter.replace('/(tabs)'); }} style={{ paddingHorizontal: 18, height: 40, borderRadius: 10, backgroundColor: '#E5E5EA', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#1C1C1E', fontWeight: '600', fontSize: 15 }}>내 교재로</Text></Pressable>
       </View>
     </View>
