@@ -171,7 +171,7 @@ Issues and pull requests are welcome. A few things that make a change easy to re
 
 ## License
 
-MIT — see [LICENSE](LICENSE). The app is distributed free on both stores.
+MIT — see [LICENSE](LICENSE). Copyright (c) 2026 Seongjin Kim (ApexLab). The app is distributed free on both stores.
 
 ---
 

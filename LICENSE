@@ -1,6 +1,13 @@
-The MIT License (MIT)
+MIT License
 
+Copyright (c) 2026 Seongjin Kim (ApexLab) — Orun Note / 옳은노트
 Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)
+
+Orun Note is an original application by Seongjin Kim (ApexLab). Its project
+scaffolding was generated from the Expo blank TypeScript template, whose
+boilerplate remains under the Expo copyright line above; all application
+code, design, and documentation in this repository are Copyright (c) 2026
+Seongjin Kim (ApexLab).
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
