@@ -6,11 +6,12 @@ const WebView: any = RNWebView;
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/theme';
+import type { HwSession } from '@/lib/api';
+import { homeworkLoginScript } from '@/features/homework/login';
 import { ULTIMATE_ALLOWED, ultimateUrl } from './config';
-import { buildBridgeScript, parseBridgeMessage, BridgeMessage } from './bridge';
 
-/** One orunvoca page inside the app. `path` changes (tab switch) reload the view at that page. */
-export function UltimateView({ path, account, onState }: { path: string; account: string; onState: (m: BridgeMessage) => void }) {
+/** One orunhomework Ultimate page inside the app, signed in exactly like the 홈워크 tab. `path` changes (tab switch) reload it. */
+export function UltimateView({ path, session }: { path: string; session: HwSession | null }) {
   const { colors } = useTheme(); const ref = useRef<any>(null);
   const [canBack, setCanBack] = useState(false); const [loading, setLoading] = useState(true); const [err, setErr] = useState<string | null>(null); const [key, setKey] = useState(0);
   useFocusEffect(useCallback(() => {
@@ -19,7 +20,7 @@ export function UltimateView({ path, account, onState }: { path: string; account
   if (err) return (
     <View style={styles.center}>
       <Ionicons name="cloud-offline-outline" size={40} color={colors.textFaint} />
-      <Text style={{ marginTop: 10, color: colors.text, fontWeight: '700' }}>옳은보카를 불러오지 못했어요</Text>
+      <Text style={{ marginTop: 10, color: colors.text, fontWeight: '700' }}>옳은보카 얼티밋을 불러오지 못했어요</Text>
       <Text style={{ marginTop: 4, color: colors.textMuted, fontSize: 12 }}>{err}</Text>
       <Pressable accessibilityRole="button" onPress={() => { setErr(null); setKey((k) => k + 1); }} style={[styles.retry, { backgroundColor: colors.primary }]}><Text style={{ color: '#fff', fontWeight: '700' }}>다시 시도</Text></Pressable>
     </View>
@@ -33,13 +34,12 @@ export function UltimateView({ path, account, onState }: { path: string; account
         {loading && <ActivityIndicator size="small" color={colors.primary} style={{ marginRight: 10 }} />}
       </View>
       <WebView key={`${key}:${path}`} ref={ref} source={{ uri: ultimateUrl(path) }}
-        injectedJavaScriptBeforeContentLoaded={buildBridgeScript(path, account)}
-        onMessage={(e: any) => { const m = parseBridgeMessage(e.nativeEvent.data); if (m) onState(m); }}
+        injectedJavaScriptBeforeContentLoaded={homeworkLoginScript(session)}
         onLoadStart={() => setLoading(true)} onLoadEnd={() => setLoading(false)} onNavigationStateChange={(n: any) => setCanBack(n.canGoBack)}
         onError={(e: any) => setErr(e.nativeEvent.description || '네트워크를 확인해 주세요')}
         onHttpError={(e: any) => { if (e.nativeEvent.statusCode >= 500) setErr(`서버 오류 (${e.nativeEvent.statusCode})`); }}
         onShouldStartLoadWithRequest={(r: any) => { if (r.url.startsWith('about:') || r.url.startsWith('blob:') || r.url.startsWith('data:') || ULTIMATE_ALLOWED.test(r.url)) return true; Linking.openURL(r.url).catch(() => {}); return false; }}
-        javaScriptEnabled domStorageEnabled sharedCookiesEnabled allowsBackForwardNavigationGestures
+        javaScriptEnabled domStorageEnabled sharedCookiesEnabled thirdPartyCookiesEnabled allowsBackForwardNavigationGestures
         allowsInlineMediaPlayback mediaPlaybackRequiresUserAction={false} setSupportMultipleWindows={false} textZoom={100}
         style={{ flex: 1, backgroundColor: '#fff' }} />
     </View>

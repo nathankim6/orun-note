@@ -16,6 +16,7 @@ import { supabase } from '@/lib/supabase';
 import { GlassBackground } from '@/components/Glass';
 import { reportError, flushNativeCrashes } from '@/lib/diag';
 import { useOtaUpdateResumeCheck } from '@/lib/otaUpdates';
+import { usePushRegistration, usePushNavigation } from '@/lib/push';
 
 const ErrorUtilsAny = (globalThis as any).ErrorUtils;
 if (ErrorUtilsAny && !(globalThis as any).__paperlyErrorHandlerInstalled) {
@@ -54,7 +55,10 @@ function SideSafeArea({ children }: { children: React.ReactNode }) {
 
 export default function RootLayout() {
   const { colors, dark } = useTheme(); const toast = useDocsStore((s) => s.toast); const showToast = useDocsStore((s) => s.showToast);
-  const { role, hydrated, refreshMe } = useSession(); const segments = useSegments(); const router = useRouter();
+  const { role, hydrated, refreshMe } = useSession(); const studentCode = useSession((s) => s.student?.code ?? null); const segments = useSegments(); const router = useRouter();
+  // Push (옳은보카 얼티밋 22:00 reminder): register on app start / after login, open the named screen when tapped.
+  usePushRegistration(hydrated && role === 'student' ? studentCode : null);
+  usePushNavigation(hydrated && role === 'student' && !!segments[0] && segments[0] !== '(auth)' && segments[0] !== 'auth');
   const captureProtected = captureProtectionRequired(role, hydrated);
   const { hidden, attempts, protectionPending } = useContentProtection(captureProtected);
   useOtaUpdateResumeCheck();

@@ -7,18 +7,16 @@ import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/theme';
 import type { HwSession } from '@/lib/api';
+import { HOMEWORK_ORIGIN, HOMEWORK_ALLOWED as ALLOWED, homeworkLoginScript } from './login';
 
-export const HOMEWORK_URL = 'https://orunhomework.com/';
-const ALLOWED = /^https:\/\/([a-z0-9-]+\.)*(orunhomework\.com|supabase\.co|googleapis\.com|gstatic\.com|jsdelivr\.net|unpkg\.com|kakao\.com|kakaocdn\.net)(\/|$)/i;
+export const HOMEWORK_URL = HOMEWORK_ORIGIN + '/';
 
 /** orunhomework.com inside the app, signed in as the linked student (its login lives in localStorage "homework_auth_session"). */
 export function HomeworkView({ session }: { session: HwSession | null }) {
   const { colors } = useTheme(); const ref = useRef<any>(null);
   const [canBack, setCanBack] = useState(false); const [loading, setLoading] = useState(true); const [err, setErr] = useState<string | null>(null); const [key, setKey] = useState(0);
   // Runs before the site's own scripts on every page load: (re)write the login entry for this student only.
-  const inject = session
-    ? `(function(){try{var want=${JSON.stringify(JSON.stringify(session))};var cur=localStorage.getItem('homework_auth_session');var c=null;try{c=cur?JSON.parse(cur):null}catch(e){}if(!c||c.code!==${JSON.stringify(session.code)}){localStorage.setItem('homework_auth_session',want);}}catch(e){}})();true;`
-    : 'true;';
+  const inject = homeworkLoginScript(session);
   useFocusEffect(useCallback(() => {
     if (Platform.OS !== 'android') return; const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (canBack) { ref.current?.goBack(); return true; } return false; }); return () => sub.remove();
   }, [canBack]));

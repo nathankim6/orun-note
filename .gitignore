@@ -19,3 +19,4 @@ desktop/app
 desktop/release
 desktop/node_modules
 web-dist/
+google-services.json

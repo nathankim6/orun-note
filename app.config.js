@@ -11,6 +11,12 @@
 // for, never a build whose native code changed. See docs/ota-updates.md.
 const CHANNEL = process.env.EXPO_UPDATES_CHANNEL || 'production';
 
+// Android push (expo-notifications) needs Firebase: a google-services.json from the Firebase project of
+// com.paperly.study. Give its path in GOOGLE_SERVICES_JSON (CI secret written to a file) or drop it next to app.json
+// (not committed). Without one the build still works; Android just gets no push token.
+const fs = require('fs');
+const GOOGLE_SERVICES = [process.env.GOOGLE_SERVICES_JSON, './google-services.json'].find((f) => f && fs.existsSync(f));
+
 module.exports = ({ config }) => {
   const [major = 0, minor = 0, patch = 0] = String(config.version || '0.0.0')
     .split('.')
@@ -22,7 +28,7 @@ module.exports = ({ config }) => {
   }
   return {
     ...config,
-    android: { ...config.android, versionCode: major * 10000 + minor * 100 + patch },
+    android: { ...config.android, versionCode: major * 10000 + minor * 100 + patch, ...(GOOGLE_SERVICES ? { googleServicesFile: GOOGLE_SERVICES } : {}) },
     runtimeVersion: { policy: 'appVersion' },
     updates: updatesUrl
       ? {
