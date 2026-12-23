@@ -17,6 +17,8 @@ import { PdfPage, BlankPaper } from '@/features/viewer/PdfPage';
 import { fmtBytes, timeAgo } from '@/utils/format';
 import { Doc } from '@/data/types';
 import { Material } from '@/lib/api';
+import { showsUltimate } from '@/features/ultimate/config';
+import { useUltimateState } from '@/features/ultimate/useUltimateState';
 
 const FRAME = 1.32;
 const MAX_WIDTH = 1120;
@@ -110,6 +112,7 @@ export default function Library() {
   const narrow = contentWidth < 540;
   const { docs, folders, remove, createFolder, deleteFolder, moveToFolder, update, openTab, showToast } = useDocsStore(); const inkPages = useInkStore((s) => s.pages);
   const { role, label, student, materials, refreshMaterials, materialsAt, cred } = useSession();
+  const ultimate = useUltimateState(role === 'student' ? student?.code : null);
   const studentPhone = role === 'student' && !isTablet && viewportWidth < 1000;
   const [folder, setFolder] = useState<'all' | 'fav' | string>('all'); const [q, setQ] = useState(''); const [select, setSelect] = useState(false); const [selected, setSelected] = useState<string[]>([]); const [sort, setSort] = useState<'recent' | 'title' | 'added'>('recent');
   const [folderSheet, setFolderSheet] = useState(false); const [newFolder, setNewFolder] = useState(''); const [confirmDel, setConfirmDel] = useState(false); const [busy, setBusy] = useState<string | null>(null); const [rename, setRename] = useState<Doc | null>(null); const [renameText, setRenameText] = useState(''); const [refreshing, setRefreshing] = useState(false); const [dl, setDl] = useState<Record<string, number>>({}); const [netErr, setNetErr] = useState<string | null>(null); const [newPage, setNewPage] = useState(false); const [newTitle, setNewTitle] = useState('');
@@ -161,6 +164,15 @@ export default function Library() {
               <Text style={[type.caption, { color: colors.textMuted, marginTop: 5 }]}>{recent.lastPage + 1}/{recent.pageCount}p · {recent.cycle}회독 · 필기 {strokeCount(recent)}획</Text></>}
             </View>
             <View style={styles.playBtn}><Ionicons name="play" size={17} color="#fff" style={{ marginLeft: 2 }} /></View>
+          </Pressable>)}
+        {showsUltimate(role, ultimate.enrolled) && !q && folder === 'all' && (
+          <Pressable accessibilityRole="button" accessibilityLabel="옳은보카 얼티밋 열기 · 연습, 시험, 전자책" onPress={() => router.push('/ultimate')} style={({ pressed }) => [styles.ultimate, { opacity: pressed ? 0.85 : 1 }]}>
+            <View style={styles.ultimateIcon}><Ionicons name="sparkles-outline" size={22} color="#fff" /></View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text numberOfLines={1} style={[type.h3, { color: colors.text }]}>옳은보카 얼티밋</Text>
+              <Text numberOfLines={1} style={[type.footnote, { color: colors.textMuted, marginTop: 2 }]}>오늘의 단어 연습 · 시험 · 전자책</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={ios.gray3} />
           </Pressable>)}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -m }} contentContainerStyle={{ paddingHorizontal: m, paddingVertical: 4, alignItems: 'center' }}>
           <Chip label="전체" active={folder === 'all'} onPress={() => setFolder('all')} /><Chip label="즐겨찾기" icon="star" active={folder === 'fav'} onPress={() => setFolder('fav')} />
@@ -264,6 +276,8 @@ export default function Library() {
 }
 
 const styles = StyleSheet.create({
+  ultimate: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, marginBottom: 14, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.9)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(60,60,67,0.18)' },
+  ultimateIcon: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#3E6B57', alignItems: 'center', justifyContent: 'center' },
   compactTile: { minWidth: 0, borderRadius: 9, overflow: 'hidden', backgroundColor: 'rgba(255,254,250,0.87)', borderWidth: 1, borderColor: '#DFDED6' },
   compactWell: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#EFEEE7', overflow: 'hidden' },
   compactCover: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#E6E0EC', borderColor: '#C6BECA', borderWidth: 1, borderRadius: 4 },

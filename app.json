@@ -100,7 +100,16 @@
       "./plugins/withInkStorageLimits.js",
       "./plugins/withAdiRegistration.js",
       "expo-apple-authentication",
-      "./plugins/withPdfDetailProcess.js"
+      "./plugins/withPdfDetailProcess.js",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#3E6B57",
+          "defaultChannel": "default",
+          "mode": "production"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": false
